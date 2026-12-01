@@ -1,0 +1,8 @@
+Adafruit-Blinka
+adafruit-circuitpython-busdevice
+adafruit-circuitpython-rgb-display
+pillow
+adafruit-circuitpython-seesaw
+adafruit-circuitpython-servokit
+adafruit-circuitpython-mpr121
+# gestures.py runs in the Lab 5 environment (opencv-python, mediapipe)
