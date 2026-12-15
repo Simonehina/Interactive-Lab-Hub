@@ -1,0 +1,107 @@
+# Flutter
+
+**Members:** Simin Xu (sx333, Simonehina). Solo project: I did the concept, code, CAD, fabrication, testing and documentation.
+
+Flutter is a small desk companion for people who work with AI coding agents. It sits next to my MacBook and lets me see and answer my Claude Code tasks without switching windows. Its screen shows whether a task is running, waiting for me, or stopped with an error, and I approve or reject a waiting task by pressing a green or red button on the device. Around that core it also notices whether I am at my desk and reminds me to take a break, with a small butterfly that flaps its wings.
+
+<mark>TODO: one photo of the finished device on my desk.</mark>
+
+## 1. Project plan
+
+### Topic and motivation
+
+I run several AI coding agents at the same time. Three things kept going wrong. I lost track of which agent was waiting for my approval, so a task would sit idle until I happened to notice. Every approval meant switching back to a terminal window and breaking what I was doing. And while the agents worked, I sat for hours without moving. I wanted a physical object on my desk that keeps an eye on the agents for me and that I can answer with my hands, so the AI's state lives in the room instead of in a hidden window.
+
+### User experience
+
+I start a few Claude Code tasks and go back to my own work. Flutter's screen lists the tasks and stays green while they run. When one of them needs permission to run a command, the screen turns yellow and the two buttons pulse. I glance over, press green to let it continue or red to stop it, and the agent goes on without me ever opening the terminal. If I don't answer within 60 seconds, Claude Code simply asks in the terminal as usual, so the device can never block my work. When a task finishes, a sound plays through the speaker, a different sound for each project, so I know which agent is done without looking. After a long stretch at the computer the butterfly starts to flap gently, and it settles when I get up; if I am in the middle of something, touching it gives me ten more minutes.
+
+### Plan, parts and fall-back
+
+My concept was due Nov 9 and the revised concept (after feedback) on Nov 11; both are in [concept.md](concept.md), with the timeline, parts and fall-back plan. The timeline I followed: Nov 16–30 build the core loop (Mac hook → Pi → button → Mac) and test it in simulation; Dec 1 functional check-off on the real Pi; Dec 1–6 add the camera, butterfly, key lock and joystick and design the enclosure; Dec 7 final presentation; Dec 14 write-up.
+
+Parts: Raspberry Pi 5, Adafruit Mini PiTFT, SparkFun Qwiic buttons (red and green), SparkFun Qwiic joystick, Adafruit seesaw rotary encoder (key lock), MPR121 touch sensor with copper foil, Servo pHAT with a 9 g servo, Logitech C270 webcam, speaker, Qwiic cables, PLA prints and 3 mm acrylic.
+
+Fall-back plan: if the hook could not wait for an answer from the Pi, the buttons would type into the terminal instead; if gestures were unreliable, the buttons would stay the main input; if the printed butterfly failed, a simpler single-servo butterfly would replace it. Two of these fall-backs were actually used (see section 3).
+
+## 2. Functioning project
+
+The core loop works end to end on the real hardware and was checked off on Dec 1. When Claude Code needs permission for an action, a hook on the Mac sends the request to the Pi over Wi-Fi and waits. The Pi screen turns yellow and both Qwiic buttons pulse. Pressing green sends "allow" back to Claude Code and the task continues. Pressing red sends "deny" with the message "Rejected with the red button on Flutter." The screen lists every running task, shows green while tasks run and red when one stops with an API error.
+
+Also tested on the Pi: the webcam sees whether I am in my seat (face or movement), and with gestures turned on a thumbs up approves and a thumbs down stops a task. The butterfly servo flaps as a break reminder (tested with a shortened timer), and touching the butterfly gives me ten more minutes.
+
+Written and tested in simulation on the Mac, but not yet on the Pi: the rotary encoder as a key lock (turn the key right to wake the device; turn it left to light everything for five seconds, play a wind chime and go to sleep), the joystick (pick a task on the screen, press to bring its window to the front on the Mac), and three NFC stickers that start iPhone Shortcuts talking to the Pi (focus, status, bedtime).
+
+<mark>TODO: what was running at the Dec 7 presentation and in the final version (for example: screen + green / red buttons + sounds), with photos of people using it.</mark>
+
+## 3. Documentation of design process
+
+### First sketches and notes
+
+<mark>TODO: photos of my own hand sketches and notes from the first concept.</mark>
+
+### How the idea developed
+
+**1. A traffic light for my AI (Nov 9).** My first idea was a small machine hung on the MacBook that shows the state of my AI coding tasks with a red / yellow / green light, with a screen that lists several tasks at once, and that can be detached. Next to it I wanted something mechanical and cute: a 3D-printed butterfly that flaps its wings, whose mood would change with the weather and temperature. I was also curious about NFC, but wasn't sure I could add it.
+
+**2. Keys, stickers and a laptop stand (Nov 11).** When I checked my toolkit I changed several things. A whole Pi hanging on the laptop lid is too heavy, so the idea became a laptop stand that holds the Pi in its base, with only a small light hung over the screen. I added key detection, because I wanted the device to know when I leave. NFC on the keys would need the keys to lie exactly on a reader, and keys are small and metal, so I chose a vertical key slot with a distance sensor, which also works with key rings and charms. For NFC I kept the phone side instead: stickers that start iPhone Shortcuts (focus, AI status, bedtime). When the keys are taken out, I didn't want a plain green light; all lights turn on for five seconds with a wind chime, like a chime by the front door, and then everything goes into power saving. I dropped the weather: the butterfly would instead watch how long I have been at the computer and flap gently to tell me to move. The stand would be acrylic only.
+
+**3. Teacher feedback: "what can people do back to the device?" (Nov 11).** The feedback on my concept was that both parts were rich on the computer → human side, but people had little way to answer. So I gave every output a matching input. Waiting tasks are approved with a green button and rejected with a red one, right on the device, instead of switching windows. The butterfly moved onto the side of a vase-shaped pen holder; touching its wings snoozes the reminder, and it only stops when I actually leave my chair. The key slot became a lock: insert the key and turn it to switch the whole device on, turn it back to switch it off. I also wanted to show a gesture to the camera to stop a task. I rejected two other ideas: blowing on the butterfly (I sit too far from it) and "releasing" a task like a butterfly (not intuitive). Later I added a joystick to pick a task on the screen.
+
+**4. Core loop and check-off (Nov 29 – Dec 1).** I built the core loop first: a Claude Code hook on the Mac, a small server on the Pi, the screen and the two buttons, tested in simulation and then on the Pi. At check-off I had no resistors for the red / yellow / green LEDs, so the state moved onto the Mini PiTFT screen and the lights inside the Qwiic buttons (the LEDs remain an option). The screen's own buttons sometimes fired by themselves; turning on their pull-up resistors fixed it. Thumbs up / thumbs down worked on the Pi after tuning (approve in about 3–15 seconds), and the butterfly servo flapped on touch.
+
+**5. Faster beats clever (Dec 2).** Gestures worked, but waiting several seconds for the camera felt slow next to pressing a button, so the camera's default job became presence only: is someone in the seat? Gestures stay available as an option. I also wanted the butterfly to feel more poetic and less like a gadget: a simple line skeleton covered with silk. The desk base got a tray for notes, a pen seat and a key socket.
+
+**6. The butterfly, over and over (Dec 2 – Dec 7).** Version 1 had gear-driven wings. I wasn't happy with its wing shape, so version 2 used thin line-loop wings in the style of a minimalist butterfly I liked, with two gears so both wings move together. The printed version 2 failed on the printer about an hour before the presentation. Using the fall-back plan, I laser-cut a flat acrylic butterfly that sits directly on the servo horn and turns back and forth, so no gears are needed.
+
+![Butterfly v1](cad/preview_butterfly_v1.png)
+![Butterfly v2](cad/preview_butterfly_v2.png)
+
+<mark>TODO: photos of the failed print and the acrylic butterfly on the servo.</mark>
+
+**7. Sound, and cutting to the core (Dec 7).** I used the speaker so that each project plays its own sound when its task finishes and a different sound when a task waits or fails, so I can tell what happened without looking. A friend's project made me rethink how integrated Flutter is: it records his day and passes the important parts to his AI, so the AI knows what already happened in real life. That pushed me to think of Flutter as the physical part of my AI's "harness": it tells me what the AI is doing, and it could tell the AI what I am doing (whether I am at my desk, what I already approved). For the presentation I decided to cut back to what was solid: the screen, the green and red buttons and the sounds, without the butterfly.
+
+**8. Why the prints failed, and one shell for everything (Dec 7 – Dec 14).** The printed parts kept failing as "spaghetti". The cause turned out not to be the model: my sliced files started with a generic printer start-up routine instead of Bambu's own, so the printer never levelled the bed or pressed the first layer onto the plate. The files were re-sliced with the correct start-up code, brims, a slower first layer and slower walls (see [print/README.md](print/README.md)). In parallel I started designing a stacked, laser-cut acrylic shell that holds every part (Pi and screen, buttons, joystick, key lock, butterfly servo, sticky notes and a twisted pen vessel), so nothing large has to be 3D printed.
+
+![Laser-cut shell](laser/shell_v1/render.jpg)
+
+<mark>TODO: whether the shell / new prints were built, with photos.</mark>
+
+**What I would do next.** <mark>TODO (my own words): the next version I would build.</mark> The direction from step 7 is to make Flutter pass my state to the AI: when the key lock says I've left, send approvals to my phone instead of the desk buttons; keep a short status file the AI reads (at my desk or not, how long I've worked, what I already approved or rejected), so it stops asking about things I already decided.
+
+### User testing
+
+<mark>TODO: confirm or change this plan.</mark> Plan: give each tester a running Claude Code task that will ask for permission, without explaining the device. Watch whether they notice the yellow screen, whether they understand green = approve and red = reject without being told, and how long it takes them to answer. Then ask what they expected the butterfly and the sounds to mean.
+
+<mark>TODO: Round 1 — who tested it (no names needed), what they did and said, what I changed afterwards.</mark>
+
+<mark>TODO: Round 2 — the same for the second round.</mark>
+
+## 4. Archive of code and design files
+
+| Folder | What is in it |
+|---|---|
+| [concept.md](concept.md) | The revised concept plan (Nov 11) |
+| [pi/](pi/) | Pi program. `flutter_pi.py` runs the HTTP server, screen and state; `hardware.py` drives every part and skips whatever isn't plugged in; `gestures.py` is the camera; `butterfly.py` the break reminder; `start.sh` starts everything; `wing_test.py` moves the servo while assembling the butterfly. Setup and wiring: [pi/README.md](pi/README.md). |
+| [mac/](mac/) | `flutter_hook.py` is the Claude Code hook (also plays the sounds); `settings_snippet.json` is the hook configuration for `~/.claude/settings.json`; `flutter_mac.py` tracks computer use and focuses windows; `nfc_shortcuts.md` sets up the NFC stickers. |
+| [cad/](cad/), [stl/](stl/) | Python CAD scripts (they generate the STL files) and renders, for the butterfly, desk base, Pi dock, key lock and shell |
+| [print/](print/) | Sliced Bambu files (H2S and X1C) and how they were sliced: [print/README.md](print/README.md) |
+| [laser/](laser/) | Laser-cut files: the acrylic butterfly and the stacked acrylic shell, with assembly steps in [laser/shell_v1/README.md](laser/shell_v1/README.md) (red = cut, blue = engrave) |
+
+Wiring: everything except the screen is on one Qwiic / I2C chain from the Pi. Red button 0x6F, green button 0x6E (both ship as 0x6F; change the green one once with `set_button_address.py`), joystick 0x20, rotary encoder 0x36, MPR121 0x5A (pad 0 is the butterfly), Servo pHAT 0x40 (servo on channel 0). The Mini PiTFT sits on the Pi header (SPI); its two buttons are GPIO 23 and 24. The webcam and speaker are on USB.
+
+To run it: copy `pi/` to `~/flutter` on the Pi and run `bash ~/flutter/start.sh`. On the Mac, put the Pi's address (for example `http://192.168.1.123:8765`) in `~/.flutter_pi` and add the hooks from `mac/settings_snippet.json` to `~/.claude/settings.json`, then use Claude Code as usual. `python flutter_pi.py --sim` runs the whole system on a laptop with typed commands instead of hardware.
+
+## 5. Video
+
+<mark>TODO: link to the video of people testing Flutter.</mark>
+
+## 6. Reflections on process
+
+<mark>TODO (my own words, no AI): what I learned, or wish I knew at the start.</mark>
+
+## 7. Group work distribution
+
+Solo project; all of the work is mine.
+
+**AI disclosure:** Claude (Anthropic's AI assistant) collaborated with me on the code, CAD and print files, and the structure of this write-up.

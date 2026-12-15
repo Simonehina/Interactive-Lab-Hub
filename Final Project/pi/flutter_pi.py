@@ -4,7 +4,8 @@ Keeps track of the AI coding tasks on the Mac and connects them to the parts:
 
   screen + button lights  yellow = a task waits for approval, green = running, red = error
   green / red button      approve / reject the waiting task (screen buttons: top / bottom)
-  camera (gestures.py)    thumbs up = approve; thumbs down or middle finger = stop the task
+  camera (gestures.py)    sitting / away (for the butterfly); optional gestures: thumbs up = approve,
+                          thumbs down or middle finger = stop the task
   joystick                up / down picks a task; press opens that task's window on the Mac
   key lock (encoder)      turn right = wake up; turn left = all lights 5 s, wind chime, sleep
   butterfly               flaps when you have worked too long (see butterfly.py)
@@ -24,6 +25,7 @@ from urllib.parse import parse_qs, urlparse
 from butterfly import Butterfly
 
 TOKEN = os.environ.get("FLUTTER_TOKEN", "")
+BUTTERFLY_ON = os.environ.get("FLUTTER_BUTTERFLY", "0") == "1"   # butterfly is off unless set to 1
 RUNNING, WAITING, ERROR, IDLE = "running", "waiting", "error", "idle"
 
 # Hook event -> task state. Events not listed here are ignored.
@@ -173,8 +175,9 @@ class Board:
             self.mode = "on"
             self.hw.wake()
             self.hw.play("hello")
-            self.butterfly.set_enabled(True)
-            self.hw.wings_pattern("welcome")
+            if BUTTERFLY_ON:
+                self.butterfly.set_enabled(True)
+                self.hw.wings_pattern("welcome")
             log("key: ON, welcome back")
             self.refresh()
         elif turn == "off" and self.mode == "on":
@@ -238,7 +241,7 @@ class Board:
                                self.pending[0] if self.pending else None)
                 task = request or next(t for t in self.tasks.values() if t["state"] == WAITING)
                 rows = [(task["label"], None, False), (task["detail"], None, False)]
-                hint = "green / thumb up = yes"
+                hint = "green = yes   red = no"
             else:
                 for session, task in self.tasks.items():
                     rows.append((f"{task['label']} {task['detail']}".strip(),
@@ -290,14 +293,15 @@ def input_loop(board):
                 board.move(-1 if value == "up" else 1) if value != "press" else board.open_selected()
             elif kind == "key":
                 board.key(value)
-            elif kind == "touch" and board.mode == "on":
+            elif kind == "touch" and board.mode == "on" and BUTTERFLY_ON:
                 board.butterfly.touch()
         time.sleep(0.05)
 
 
 def tick_loop(board):
     while True:
-        board.butterfly.set_enabled(board.mode == "on" and board.focus_until < time.time())
+        board.butterfly.set_enabled(BUTTERFLY_ON and board.mode == "on"
+                                    and board.focus_until < time.time())
         board.butterfly.tick()
         board.refresh()
         time.sleep(1)

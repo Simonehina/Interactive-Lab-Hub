@@ -23,6 +23,34 @@ import urllib.request
 
 ASK_WAIT = int(os.environ.get("FLUTTER_ASK_WAIT", 60))   # seconds to wait for an answer on the Pi
 
+# Sounds on the Mac (play through whatever output is selected, e.g. the Bluetooth speaker).
+# Put your own files in mac/sounds/ named done*.*, waiting*.*, error*.* to replace these.
+# FLUTTER_SOUND=0 turns them off.
+SOUND_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sounds")
+SYSTEM = "/System/Library/Sounds/"
+DEFAULT_SOUNDS = {
+    "done": [SYSTEM + n + ".aiff" for n in ("Glass", "Hero", "Purr", "Submarine", "Bottle")],
+    "waiting": [SYSTEM + "Ping.aiff"],
+    "error": [SYSTEM + "Basso.aiff"],
+}
+
+
+def play(kind, key=""):
+    """Play a sound without waiting. 'done' picks one per project, so tasks sound different."""
+    if os.environ.get("FLUTTER_SOUND", "1") == "0":
+        return
+    files = []
+    if os.path.isdir(SOUND_DIR):
+        files = sorted(os.path.join(SOUND_DIR, f) for f in os.listdir(SOUND_DIR)
+                       if f.lower().startswith(kind))
+    files = files or DEFAULT_SOUNDS[kind]
+    path = files[sum(map(ord, key)) % len(files)]
+    try:
+        subprocess.Popen(["afplay", path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+    except OSError:
+        pass
+
 
 def pi_config():
     url = os.environ.get("FLUTTER_PI_URL", "")
@@ -85,6 +113,7 @@ def main():
         return
 
     if name == "PermissionRequest":
+        play("waiting")
         detail = describe(event.get("tool_name", ""), event.get("tool_input", {}))
         answer = post("/ask", dict(base, detail=detail, wait=ASK_WAIT), ASK_WAIT + 5)
         decision = (answer or {}).get("decision")
@@ -109,6 +138,10 @@ def main():
     if name == "UserPromptSubmit":
         data["tty"] = terminal_tty()
     data["event"] = name
+    if name == "Stop":
+        play("done", os.path.basename(event.get("cwd", "")))
+    elif name == "StopFailure":
+        play("error")
     post("/event", data, 2)
 
 

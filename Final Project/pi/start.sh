@@ -18,7 +18,8 @@ echo $! > flutter.pid
 
 CAMERA_PY="$HOME/Interactive-Lab-Hub/Lab 5/.venv/bin/python"   # has OpenCV + MediaPipe
 if [[ -x "$CAMERA_PY" ]]; then
-  setsid nohup "$CAMERA_PY" -u gestures.py > gestures.log 2>&1 < /dev/null &
+  CAMERA_ARGS=""; [[ -n "$FLUTTER_GESTURES" ]] && CAMERA_ARGS="--gestures"   # FLUTTER_GESTURES=1 turns hand gestures back on
+  setsid nohup "$CAMERA_PY" -u gestures.py $CAMERA_ARGS > gestures.log 2>&1 < /dev/null &
   echo $! > gestures.pid
 else
   echo "Lab 5 environment not found: camera gestures are off"

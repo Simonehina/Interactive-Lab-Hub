@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"/path/to/Final Project/mac/flutter_hook.py\"",
+            "command": "python3 \"/Users/echoxu/Desktop/Learning/Cornell Tech/2026 fall/IDD/FinalProject/mac/flutter_hook.py\"",
             "async": true
           }
         ]
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"/path/to/Final Project/mac/flutter_hook.py\"",
+            "command": "python3 \"/Users/echoxu/Desktop/Learning/Cornell Tech/2026 fall/IDD/FinalProject/mac/flutter_hook.py\"",
             "async": true
           }
         ]
@@ -27,7 +27,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"/path/to/Final Project/mac/flutter_hook.py\"",
+            "command": "python3 \"/Users/echoxu/Desktop/Learning/Cornell Tech/2026 fall/IDD/FinalProject/mac/flutter_hook.py\"",
             "async": true
           }
         ]
@@ -38,7 +38,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"/path/to/Final Project/mac/flutter_hook.py\"",
+            "command": "python3 \"/Users/echoxu/Desktop/Learning/Cornell Tech/2026 fall/IDD/FinalProject/mac/flutter_hook.py\"",
             "async": true
           }
         ]
@@ -49,7 +49,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"/path/to/Final Project/mac/flutter_hook.py\"",
+            "command": "python3 \"/Users/echoxu/Desktop/Learning/Cornell Tech/2026 fall/IDD/FinalProject/mac/flutter_hook.py\"",
             "async": true
           }
         ]
@@ -60,7 +60,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"/path/to/Final Project/mac/flutter_hook.py\"",
+            "command": "python3 \"/Users/echoxu/Desktop/Learning/Cornell Tech/2026 fall/IDD/FinalProject/mac/flutter_hook.py\"",
             "async": true
           }
         ]
@@ -71,7 +71,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"/path/to/Final Project/mac/flutter_hook.py\"",
+            "command": "python3 \"/Users/echoxu/Desktop/Learning/Cornell Tech/2026 fall/IDD/FinalProject/mac/flutter_hook.py\"",
             "async": true
           }
         ]
@@ -82,7 +82,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"/path/to/Final Project/mac/flutter_hook.py\"",
+            "command": "python3 \"/Users/echoxu/Desktop/Learning/Cornell Tech/2026 fall/IDD/FinalProject/mac/flutter_hook.py\"",
             "timeout": 3
           }
         ]
@@ -93,7 +93,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"/path/to/Final Project/mac/flutter_hook.py\"",
+            "command": "python3 \"/Users/echoxu/Desktop/Learning/Cornell Tech/2026 fall/IDD/FinalProject/mac/flutter_hook.py\"",
             "timeout": 90
           }
         ]
