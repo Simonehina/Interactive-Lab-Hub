@@ -28,6 +28,8 @@ Fall-back plan: if the hook could not wait for an answer from the Pi, the button
 
 The core loop works end to end on the real hardware and was checked off on Dec 1. When Claude Code needs permission for an action, a hook on the Mac sends the request to the Pi over Wi-Fi and waits. The Pi screen turns yellow and both Qwiic buttons pulse. Pressing green sends "allow" back to Claude Code and the task continues. Pressing red sends "deny" with the message "Rejected with the red button on Flutter." The screen lists every running task, shows green while tasks run and red when one stops with an API error.
 
+Functional check-off video: [https://youtube.com/shorts/NTUBmtU2kDk](https://youtube.com/shorts/NTUBmtU2kDk)
+
 Also tested on the Pi: the webcam sees whether I am in my seat (face or movement), and with gestures turned on a thumbs up approves and a thumbs down stops a task. The butterfly servo flaps as a break reminder (tested with a shortened timer), and touching the butterfly gives me ten more minutes.
 
 Written and tested in simulation on the Mac, but not yet on the Pi: the rotary encoder as a key lock (turn the key right to wake the device; turn it left to light everything for five seconds, play a wind chime and go to sleep), the joystick (pick a task on the screen, press to bring its window to the front on the Mac), and three NFC stickers that start iPhone Shortcuts talking to the Pi (focus, status, bedtime).
@@ -65,7 +67,11 @@ Written and tested in simulation on the Mac, but not yet on the Pi: the rotary e
 
 ![Laser-cut shell](laser/shell_v1/render.jpg)
 
-<mark>TODO: whether the shell / new prints were built, with photos.</mark>
+With the corrected start-up code the parts printed. All the printed parts before assembly: the desk base with the key lock (left), the Pi dock and its lid (right), and the butterfly gears, wings and stand.
+
+![All the printed parts](images/printed_parts.jpg)
+
+<mark>TODO: whether the acrylic shell was built, and a photo of the assembled device.</mark>
 
 **What I would do next.** <mark>TODO (my own words): the next version I would build.</mark> The direction from step 7 is to make Flutter pass my state to the AI: when the key lock says I've left, send approvals to my phone instead of the desk buttons; keep a short status file the AI reads (at my desk or not, how long I've worked, what I already approved or rejected), so it stops asking about things I already decided.
 
@@ -93,6 +99,8 @@ Wiring: everything except the screen is on one Qwiic / I2C chain from the Pi. Re
 To run it: copy `pi/` to `~/flutter` on the Pi and run `bash ~/flutter/start.sh`. On the Mac, put the Pi's address (for example `http://192.168.1.123:8765`) in `~/.flutter_pi` and add the hooks from `mac/settings_snippet.json` to `~/.claude/settings.json`, then use Claude Code as usual. `python flutter_pi.py --sim` runs the whole system on a laptop with typed commands instead of hardware.
 
 ## 5. Video
+
+Functional check-off video: [https://youtube.com/shorts/NTUBmtU2kDk](https://youtube.com/shorts/NTUBmtU2kDk)
 
 <mark>TODO: link to the video of people testing Flutter.</mark>
 
