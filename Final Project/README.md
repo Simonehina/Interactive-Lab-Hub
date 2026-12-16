@@ -2,9 +2,9 @@
 
 **Members:** Simin Xu (sx333, Simonehina). Solo project: I did the concept, code, CAD, fabrication, testing and documentation.
 
-Flutter is a small desk companion for people who work with AI coding agents. It sits next to my MacBook and lets me see and answer my Claude Code tasks without switching windows. Its screen shows whether a task is running, waiting for me, or stopped with an error, and I approve or reject a waiting task by pressing a green or red button on the device.
+Flutter is a small desk companion for people who work with AI coding agents. It sits next to my MacBook and lets me answer my Claude Code tasks without switching windows. When a task needs my permission, both buttons on Flutter start to pulse and a sound plays; I press green to let the agent continue or red to stop it. The button lights also tell me when tasks are running (green) or one stopped with an error (red).
 
-Around that core, Flutter knows when I am at my desk. I drop my keys into its key holder when I sit down: it says hello and starts counting my work time. When I take my keys to leave, it plays a wind chime like a chime by the front door, hands any waiting approvals back to the terminal and goes to sleep. After a long stretch of work it reminds me to stand up with a soft fluttering sound and a message on the screen. A copper butterfly on the lid is the way to answer it: touching the butterfly gives me ten more minutes, and a second pad starts a 25-minute focus time without reminders.
+Around that core, Flutter knows when I am at my desk. I put my keys on it when I sit down: it says hello and starts counting my work time. When I pick up my keys to leave, it plays a wind chime like a chime by the front door, hands any waiting approval back to the terminal and goes quiet. After a long stretch of work it reminds me to stand up with a soft fluttering sound, and the green light pulses. Touching the butterfly answers it: ten more minutes.
 
 <mark>TODO: one photo of the finished device on my desk.</mark>
 
@@ -16,7 +16,7 @@ I run several AI coding agents at the same time. Three things kept going wrong. 
 
 ### User experience
 
-I start a few Claude Code tasks and go back to my own work. Flutter's screen lists the tasks and stays green while they run. When one of them needs permission to run a command, the screen turns yellow and the two buttons pulse. I glance over, press green to let it continue or red to stop it, and the agent goes on without me ever opening the terminal. If I don't answer within 60 seconds, Claude Code simply asks in the terminal as usual, so the device can never block my work. When a task finishes, a sound plays through the speaker, a different sound for each project, so I know which agent is done without looking. My keys tell Flutter whether I am there: keys in the holder means I'm working, keys out means I'm away. After a long stretch of work the speaker plays a soft flutter and the screen says to stand up; if I am in the middle of something, touching the copper butterfly gives me ten more minutes.
+I start a few Claude Code tasks and go back to my own work. Flutter's screen lists the tasks and stays green while they run. When one of them needs permission to run a command, the screen turns yellow and the two buttons pulse. I glance over, press green to let it continue or red to stop it, and the agent goes on without me ever opening the terminal. If I don't answer within 60 seconds, Claude Code simply asks in the terminal as usual, so the device can never block my work. When a task finishes, a sound plays through the speaker, a different sound for each project, so I know which agent is done without looking. My keys tell Flutter whether I am there: keys on the device means I'm working, keys gone means I'm away. After a long stretch of work the speaker plays a soft flutter and the green light pulses; if I am in the middle of something, touching the butterfly gives me ten more minutes.
 
 ### Plan, parts and fall-back
 
@@ -26,7 +26,7 @@ Parts: Raspberry Pi 5, Adafruit Mini PiTFT, SparkFun Qwiic buttons (red and gree
 
 Fall-back plan: if the hook could not wait for an answer from the Pi, the buttons would type into the terminal instead; if gestures were unreliable, the buttons would stay the main input; if the printed butterfly failed, a simpler single-servo butterfly would replace it. Two of these fall-backs were actually used (see section 3), and in the end I simplified the whole device (step 9 in section 3).
 
-Parts in the final version: Raspberry Pi 5, Adafruit Mini PiTFT, SparkFun Qwiic buttons (red and green), APDS-9960 proximity sensor (key holder), MPR121 touch sensor with copper-foil pads, speaker, Qwiic cables, PLA prints.
+Parts in the final version: Raspberry Pi 5, SparkFun Qwiic buttons (red and green), APDS-9960 proximity sensor (keys), MPR121 touch sensor, speaker, Qwiic cables, PLA prints.
 
 ## 2. Functioning project
 
@@ -38,7 +38,7 @@ Also tested on the Pi: the webcam sees whether I am in my seat (face or movement
 
 Written and tested in simulation on the Mac, but not yet on the Pi: the rotary encoder as a key lock (turn the key right to wake the device; turn it left to light everything for five seconds, play a wind chime and go to sleep), the joystick (pick a task on the screen, press to bring its window to the front on the Mac), and three NFC stickers that start iPhone Shortcuts talking to the Pi (focus, status, bedtime).
 
-**Final version (Dec 16).** The final Flutter uses only parts that I could get working reliably: the screen, the green and red buttons, the speaker, an APDS-9960 distance sensor at the bottom of the key holder (keys in = at my desk, keys out = away), and an MPR121 touch sensor with two copper-foil pads (the butterfly pad snoozes the break reminder; the focus pad starts or ends a 25-minute focus time). The program was tested in simulation on the Mac.
+**Final version (Dec 16).** The final Flutter uses only parts that I could get working reliably: the green and red buttons with their lights, the speaker, an APDS-9960 distance sensor that my keys lie on (keys there = at my desk, keys gone = away), and an MPR121 touch sensor where every pad means the same thing (snooze the break reminder). There is no screen. The program was tested in simulation on the Mac, including the sounds played through the Mac helper.
 
 <mark>TODO: confirm what works on the Pi with the final parts (key holder readings, touch pads, sounds), with photos of people using it.</mark>
 
@@ -79,14 +79,14 @@ With the corrected start-up code the parts printed. All the printed parts before
 
 <mark>TODO: whether the acrylic shell was built, and a photo of the assembled device.</mark>
 
-**9. A simpler Flutter that actually runs (Dec 15 – Dec 16).** When I assembled the printed parts, two things failed. The butterfly cradle left no room beside the servo for its cable, so the servo could not be mounted and the wings never moved. And the rotary encoder for the key lock went missing. Instead of reprinting and rebuilding again, I decided to rebuild Flutter around the parts I had working: the screen, the two buttons, the speaker, the APDS-9960 and the MPR121. Each lost feature has a simpler replacement that keeps the same idea:
+**9. A simpler Flutter that actually runs (Dec 15 – Dec 16).** When I assembled the printed parts, several things failed. The butterfly cradle left no room beside the servo for its cable, so the servo could not be mounted and the wings never moved. The rotary encoder for the key lock went missing. And the screen turned out to be basically unusable in the final build. Instead of reprinting and rebuilding again, I rebuilt Flutter around the parts I had working: the two buttons, the speaker, the APDS-9960 and the MPR121. Each lost feature has a simpler replacement that keeps the same idea:
 
-- The turning key lock became a key holder with a distance sensor at the bottom, which was actually my idea from Nov 11 (step 2). Putting the keys in is as clear a signal as turning them, and it needs no moving parts. The sensor has to see the keys for a moment before it counts, so a hand passing over the holder doesn't switch the device off.
-- The moving butterfly became a sound and a touch. The break reminder is now a soft fluttering sound from the speaker and a message on the screen, and the butterfly stays as a copper-foil shape on the lid: touching it still gives me ten more minutes, as in the teacher feedback from step 3 (every output has an input).
+- The turning key lock became a distance sensor that my keys lie on, close to my idea from Nov 11 (step 2). Putting the keys down is as clear a signal as turning them, and it needs no moving parts. The sensor has to see the keys (or their absence) for a moment before it counts, so a hand passing over it doesn't switch the device off.
+- The screen became light and sound. The buttons were already lit, so they now carry the whole state: both pulse when a task waits for me, red when one failed, green while tasks run. Each event also has its own sound.
+- The moving butterfly became a sound and a touch. The break reminder is a soft fluttering sound and a pulsing green light, and touching the butterfly still gives me ten more minutes, as in the teacher feedback from step 3 (every output has an input). At first I gave the touch sensor's pads different jobs, but the pads are small and easy to mix up, so every pad now does the same thing.
 - The camera and gestures were already optional after step 5; the final version doesn't need them. Whether I am at my desk now comes from my keys, which is simpler and more private than a camera.
-- A second copper pad starts a 25-minute focus time, which the NFC stickers could already do from my phone.
 
-The program still supports the older parts (joystick, rotary encoder, servo wings, camera) if they are plugged in, so nothing from the earlier versions was thrown away.
+The code of the earlier version is kept in `pi/earlier_version/`, so nothing was thrown away.
 
 **What I would do next.** <mark>TODO (my own words): the next version I would build.</mark> The direction from step 7 is to make Flutter pass my state to the AI: when the key lock says I've left, send approvals to my phone instead of the desk buttons; keep a short status file the AI reads (at my desk or not, how long I've worked, what I already approved or rejected), so it stops asking about things I already decided.
 
@@ -103,13 +103,13 @@ The program still supports the older parts (joystick, rotary encoder, servo wing
 | Folder | What is in it |
 |---|---|
 | [concept.md](concept.md) | The revised concept plan (Nov 11) |
-| [pi/](pi/) | Pi program. `flutter_pi.py` runs the HTTP server, screen, key holder, touch pads, sounds and state; `hardware.py` drives every part and skips whatever isn't plugged in; `butterfly.py` is the break reminder; `key_test.py` shows the key holder's distance readings for tuning; `start.sh` starts everything. From earlier versions: `gestures.py` (camera) and `wing_test.py` (servo). Setup and wiring: [pi/README.md](pi/README.md). |
+| [pi/](pi/) | Pi program (final version). `flutter_pi.py` runs the HTTP server, the AI tasks, keys, touch, break reminder, lights and sounds; `hardware.py` drives the parts and skips whatever isn't plugged in; `parts_test.py` checks every part; `key_test.py` shows the key sensor's readings for tuning; `start.sh` starts Flutter. `earlier_version/` has the code with the screen, camera, joystick, key lock and servo butterfly. Setup and wiring: [pi/README.md](pi/README.md). |
 | [mac/](mac/) | `flutter_hook.py` is the Claude Code hook (also plays the task sounds); `settings_snippet.json` is the hook configuration for `~/.claude/settings.json`; `flutter_mac.py` tracks computer use and plays Flutter's own sounds (hello, wind chime, flutter) on the Mac's speaker; `nfc_shortcuts.md` sets up the NFC stickers. |
 | [cad/](cad/), [stl/](stl/) | Python CAD scripts (they generate the STL files) and renders, for the butterfly, desk base, Pi dock, key lock and shell |
 | [print/](print/) | Sliced Bambu files (H2S and X1C) and how they were sliced: [print/README.md](print/README.md) |
 | [laser/](laser/) | Laser-cut files: the acrylic butterfly and the stacked acrylic shell, with assembly steps in [laser/shell_v1/README.md](laser/shell_v1/README.md) (red = cut, blue = engrave) |
 
-Wiring (final version): everything except the screen is on one Qwiic / I2C chain from the Pi. Red button 0x6F, green button 0x6E (both ship as 0x6F; change the green one once with `set_button_address.py`), APDS-9960 0x39 (at the bottom of the key holder, facing up), MPR121 0x5A (pad 0 = copper butterfly, pad 1 = focus). The Mini PiTFT sits on the Pi header (SPI); its two buttons are GPIO 23 and 24. The speaker is connected to the Mac (or to the Pi over USB with `FLUTTER_SPEAKER=pi`). Older parts, still supported: joystick 0x20, rotary encoder 0x36, Servo pHAT 0x40, webcam on USB.
+Wiring (final version): everything is on one Qwiic / I2C chain from the Pi. Red button 0x6F, green button 0x6E (both ship as 0x6F; change the green one once with `set_button_address.py`), APDS-9960 0x39 (facing up, the keys lie on it), MPR121 0x5A (any pad). The speaker is connected to the Mac (or to the Pi over USB with `FLUTTER_SPEAKER=pi`).
 
 To run it: copy `pi/` to `~/flutter` on the Pi and run `bash ~/flutter/start.sh`. On the Mac, put the Pi's address (for example `http://192.168.1.123:8765`) in `~/.flutter_pi`, add the hooks from `mac/settings_snippet.json` to `~/.claude/settings.json`, run `python3 mac/flutter_mac.py` for the sounds, then use Claude Code as usual. `python flutter_pi.py --sim` runs the whole system on a laptop with typed commands instead of hardware.
 

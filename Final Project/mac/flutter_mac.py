@@ -7,9 +7,9 @@ It does three things:
   1. Every 30 s it tells the Pi how long you have been using the Mac without a
      5-minute pause (keyboard / mouse idle time), so the break reminder knows when
      to remind you to move.
-  2. It plays Flutter's sounds (hello, wind chime, the flutter break reminder, taps)
-     on the Mac's speaker, so they come out of the same speaker as the task sounds.
-  3. (Older version, with the joystick) brings a Claude Code terminal window to the
+  2. It plays Flutter's sounds (hello, wind chime, the flutter break reminder, touch
+     sounds) on the Mac's speaker, the same speaker as the task sounds.
+  3. (Earlier version, with the joystick) brings a Claude Code terminal window to the
      front. The first time, macOS asks whether Python may control Terminal: click OK.
 
 Uses the same ~/.flutter_pi file as the hook.
@@ -34,8 +34,7 @@ def make_sounds():
     sys.path.insert(0, os.path.join(HERE, "..", "pi"))
     try:
         import hardware
-        hardware.SOUNDS = SOUND_DIR
-        hardware.make_sounds()
+        hardware.make_sounds(SOUND_DIR)
     except Exception as e:
         print("couldn't make the sounds:", e, flush=True)
 
