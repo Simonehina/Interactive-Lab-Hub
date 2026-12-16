@@ -52,7 +52,7 @@ On Dec 16 I tested the final version on the Pi with a step-by-step test script (
 - Every touch pad I tried (1, 2, 3, 4, 7, 8, 9 and 10) registered and played its note.
 - The break reminder fired on time (with a 1-minute test timer) and the green light pulsed. Touching a pad snoozed it for ten more minutes and the pulsing stopped.
 
-The demo video below shows the same sequence on the real device: keys off (wind chime, both lights for five seconds), keys back (hello), touch pads, the break reminder and the touch snooze.
+The demo video (top of this page and section 5) shows the same sequence on the real device: keys off (wind chime, both lights for five seconds), keys back (hello), touch pads, the break reminder and the touch snooze.
 
 <mark>TODO: photos of people using it.</mark>
 
