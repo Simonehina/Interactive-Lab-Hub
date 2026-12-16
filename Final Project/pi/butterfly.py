@@ -1,12 +1,14 @@
-"""Flutter - when the butterfly reminds you to take a break.
+"""Flutter - the break reminder ("the butterfly").
 
-    working for BREAK_AFTER minutes -> wings flap slowly and gently ("remind")
-    you leave the seat for AWAY_SECONDS -> it settles; when you come back it flaps hello
-    touch the butterfly while it reminds you -> 10 more minutes, it folds its wings sadly
+    working for BREAK_AFTER minutes -> "remind": the flutter sound plays every few minutes, the screen
+                                       says to stand up (and the wings flap, if the servo is fitted)
+    keys back into the holder         -> a new stretch of work starts
+    touch the copper butterfly while it reminds you -> 10 more minutes
 
-How long you have been working comes from two places, whichever is shorter:
+How long you have been working is the shortest of:
+  - the time since the keys went into the holder (or since Flutter started)
   - the Mac helper (flutter_mac.py): minutes of keyboard / mouse use without a 5-minute pause
-  - the camera (gestures.py): minutes since you last came back to the seat
+  - the camera (gestures.py), if it runs: minutes since you last came back to the seat
 For a demo, set FLUTTER_BREAK_MIN=1 to get the reminder after one minute.
 """
 import os
@@ -47,6 +49,11 @@ class Butterfly:
                     self.hw.wings_pattern("welcome")
             self.gone_since = None
         self.present = present
+
+    def restart(self):
+        """Keys went back into the holder: a new stretch of work."""
+        self.work_start, self.snooze_until = time.time(), 0.0
+        self._set("rest")
 
     def touch(self):
         if self.state == "remind":

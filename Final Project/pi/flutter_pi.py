@@ -1,15 +1,21 @@
 """Flutter - Pi side (main program).
 
-Keeps track of the AI coding tasks on the Mac and connects them to the parts:
+Keeps track of the AI coding tasks on the Mac and connects them to the parts.
 
+Final version (Dec 2026):
   screen + button lights  yellow = a task waits for approval, green = running, red = error
   green / red button      approve / reject the waiting task (screen buttons: top / bottom)
-  camera (gestures.py)    sitting / away (for the butterfly); optional gestures: thumbs up = approve,
-                          thumbs down or middle finger = stop the task
-  joystick                up / down picks a task; press opens that task's window on the Mac
-  key lock (encoder)      turn right = wake up; turn left = all lights 5 s, wind chime, sleep
-  butterfly               flaps when you have worked too long (see butterfly.py)
+  key holder (APDS-9960)  keys in = I'm at my desk: hello sound, the work timer starts;
+                          keys out = I'm away: wind chime, waiting requests go back to the terminal,
+                          screen and lights sleep
+  butterfly pad (MPR121)  a copper-foil butterfly: during a break reminder, touch = 10 more minutes;
+                          otherwise touch shows how long I've been working
+  focus pad (MPR121)      touch = 25 min focus (no break reminder), touch again = end focus
+  speaker                 hello, wind chime, the "flutter" break reminder, taps (FLUTTER_SPEAKER below)
   NFC stickers            iPhone Shortcuts call /shortcut/focus, /shortcut/status, /shortcut/bedtime
+
+Still works if plugged in (earlier versions): camera presence and gestures (gestures.py), joystick,
+turning key lock (rotary encoder), servo butterfly wings.
 
 Run on the Pi (Lab 2 environment):  bash ~/flutter/start.sh
 Test on a laptop without hardware:   python flutter_pi.py --sim
@@ -25,7 +31,12 @@ from urllib.parse import parse_qs, urlparse
 from butterfly import Butterfly
 
 TOKEN = os.environ.get("FLUTTER_TOKEN", "")
-BUTTERFLY_ON = os.environ.get("FLUTTER_BUTTERFLY", "0") == "1"   # butterfly is off unless set to 1
+REMINDER_ON = os.environ.get("FLUTTER_REMINDER", "1") == "1"   # break reminder; FLUTTER_REMINDER=0 turns it off
+SPEAKER = os.environ.get("FLUTTER_SPEAKER", "mac")    # where Flutter's sounds play: "mac" = the speaker connected
+                                                       # to the Mac (flutter_mac.py plays them), "pi" = a USB speaker
+                                                       # on the Pi, "both" = both
+FOCUS_MIN = float(os.environ.get("FLUTTER_FOCUS_MIN", 25))
+REMIND_EVERY = 180                                     # seconds between reminder sounds
 RUNNING, WAITING, ERROR, IDLE = "running", "waiting", "error", "idle"
 
 # Hook event -> task state. Events not listed here are ignored.
@@ -69,6 +80,15 @@ class Board:
         self.focus_until = 0.0
         self.flash = None        # (text, until): a short message on the screen
         self.butterfly = Butterfly(hw, log)
+        self.last_remind_sound = 0.0
+
+    def sound(self, name):
+        if SPEAKER in ("pi", "both"):
+            self.hw.play(name)
+        if SPEAKER in ("mac", "both"):
+            with self.lock:
+                self.commands.append({"do": "play", "sound": name, "t": time.time()})
+                self.command_ready.notify_all()
 
     # ---------------------------------------------------------- tasks
     def update(self, session, label, state, detail="", tty=""):
@@ -165,21 +185,30 @@ class Board:
 
     def next_command(self, wait):
         with self.lock:
+            # a sound nobody picked up within 10 s is out of date (the Mac helper wasn't running)
+            self.commands = [c for c in self.commands if time.time() - c.get("t", time.time()) < 10]
             if not self.commands:
                 self.command_ready.wait(wait)
             return self.commands.pop(0) if self.commands else {}
 
     # ---------------------------------------------------------- modes
     def key(self, turn):
-        if turn == "on" and self.mode != "on":
+        """Keys into the holder (or the key lock turned on) / keys out (or turned off)."""
+        if turn == "start_off":                 # Flutter started with no keys in the holder
+            self.mode = "away"
+            self.butterfly.set_enabled(False)
+            self.hw.sleep()
+            log("no keys in the holder: waiting for them")
+            return
+        if turn == "on":
+            was_away = self.mode != "on"
             self.mode = "on"
             self.hw.wake()
-            self.hw.play("hello")
-            if BUTTERFLY_ON:
-                self.butterfly.set_enabled(True)
-                self.hw.wings_pattern("welcome")
-            log("key: ON, welcome back")
-            self.refresh()
+            self.sound("hello")
+            self.butterfly.restart()            # a new stretch of work starts now
+            self.hw.wings_pattern("welcome")
+            log("keys in: welcome" + (" back" if was_away else ""))
+            self._flash("welcome back" if was_away else "hello")
         elif turn == "off" and self.mode == "on":
             self.mode = "away"
             with self.lock:                     # hand waiting requests back to the terminal
@@ -187,13 +216,16 @@ class Board:
                     request["done"].set()
                 self.pending.clear()
             self.butterfly.set_enabled(False)
-            log("key: OFF, see you")
+            log("keys out: see you")
             threading.Thread(target=self._goodbye, daemon=True).start()
 
     def _goodbye(self):
         self.hw.all_on(True)
-        self.hw.play("chime")
-        time.sleep(5)
+        self.sound("chime")
+        for _ in range(50):                     # 5 s, cut short if the keys come straight back
+            time.sleep(0.1)
+            if self.mode == "on":
+                return
         self.hw.all_on(False)
         if self.mode == "away":
             self.hw.sleep()
@@ -209,8 +241,40 @@ class Board:
 
     def focus(self, minutes):
         self.focus_until = time.time() + minutes * 60
-        log(f"focus for {minutes} min")
+        self.sound("focus_on")
+        log(f"focus for {minutes:g} min")
         self.refresh()
+
+    def touch(self, pad):
+        """A copper-foil pad was touched: 'butterfly' or 'focus'."""
+        if self.mode != "on":
+            return
+        if pad == "focus":
+            if self.focus_until > time.time():
+                self.focus_until = 0.0
+                self.sound("focus_off")
+                log("focus ended")
+                self._flash("focus ended")
+            else:
+                self.focus(FOCUS_MIN)
+            return
+        if self.butterfly.state == "remind":
+            self.butterfly.touch()               # 10 more minutes
+            self.sound("tap")
+            self._flash("10 more minutes")
+        else:
+            self.butterfly.touch()
+            self.sound("tap")
+            self._flash(f"working {self.butterfly.worked_seconds() / 60:.0f} min")
+
+    def remind_tick(self):
+        """While the break reminder is on, play the flutter sound now and then."""
+        if self.butterfly.state == "remind" and self.mode == "on":
+            if time.time() - self.last_remind_sound >= REMIND_EVERY:
+                self.last_remind_sound = time.time()
+                self.sound("flutter")
+        else:
+            self.last_remind_sound = 0.0
 
     # ---------------------------------------------------------- screen
     def _flash(self, text):
@@ -249,7 +313,7 @@ class Board:
                 if not rows:
                     rows = [("no AI tasks", None, False)]
                 if self.butterfly.state == "remind":
-                    hint = "time to stand up!"
+                    hint = "stand up! (touch = +10)"
             if self.flash and self.flash[1] > time.time():
                 hint = self.flash[0]
             self.hw.show({"title": title, "bg": bg, "fg": fg, "rows": rows, "hint": hint})
@@ -293,16 +357,17 @@ def input_loop(board):
                 board.move(-1 if value == "up" else 1) if value != "press" else board.open_selected()
             elif kind == "key":
                 board.key(value)
-            elif kind == "touch" and board.mode == "on" and BUTTERFLY_ON:
-                board.butterfly.touch()
+            elif kind == "touch":
+                board.touch(value or "butterfly")
         time.sleep(0.05)
 
 
 def tick_loop(board):
     while True:
-        board.butterfly.set_enabled(BUTTERFLY_ON and board.mode == "on"
+        board.butterfly.set_enabled(REMINDER_ON and board.mode == "on"
                                     and board.focus_until < time.time())
         board.butterfly.tick()
+        board.remind_tick()
         board.refresh()
         time.sleep(1)
 

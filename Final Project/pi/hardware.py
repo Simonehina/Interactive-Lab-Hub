@@ -1,13 +1,17 @@
 """Flutter - hardware parts. Every part is optional: whatever isn't plugged in is skipped.
 
-Qwiic / I2C addresses
-    0x6F red button, 0x6E green button (SparkFun Qwiic Button)
-    0x20 joystick (SparkFun Qwiic Joystick)
-    0x36 rotary encoder = key lock (Adafruit seesaw)
-    0x5A touch sensor = butterfly body (MPR121, pad 0)
-    0x40 Servo pHAT = butterfly wings (servo on channel 0)
+Final version (Dec 2026)
+    0x6F red button, 0x6E green button (SparkFun Qwiic Button)   approve / reject, lights show the state
+    0x39 APDS-9960 proximity sensor at the bottom of the key holder: keys in = at my desk, keys out = away
+    0x5A MPR121 touch sensor with copper-foil pads: pad 0 = the butterfly, pad 1 = focus
+    speaker: sounds (on the Pi, or sent to the Mac helper, see FLUTTER_SPEAKER in flutter_pi.py)
 SPI: Mini PiTFT screen. GPIO 23 / 24: the screen's own buttons (approve / reject).
-Optional LEDs on GPIO 6 / 13 / 19 (red / yellow / green, each through a resistor).
+
+Still supported if plugged in (earlier versions)
+    0x20 joystick (SparkFun Qwiic Joystick)
+    0x36 rotary encoder = turning key lock (Adafruit seesaw)
+    0x40 Servo pHAT = moving butterfly wings (servo on channel 0)
+    LEDs on GPIO 6 / 13 / 19 (red / yellow / green, each through a resistor), with --leds
 """
 import math
 import os
@@ -25,7 +29,10 @@ SOUNDS = os.path.join(HERE, "sounds")
 WING_CHANNEL = 0
 WING_OPEN, WING_CLOSED = 40, 120     # servo angles; tune once the butterfly is printed
 WING_PULSE = (500, 2500)             # MS18 / 9g servo pulse range in microseconds (Lab 4)
-TOUCH_PAD = 0
+PADS = {0: "butterfly", 1: "focus"}   # MPR121 pad number -> what touching it means
+KEY_ON, KEY_OFF = 60, 30             # APDS-9960 proximity (0-255): above KEY_ON = keys in the holder,
+                                     # below KEY_OFF = keys gone. Tune with key_test.py.
+KEY_IN_SEC, KEY_OUT_SEC = 1.0, 3.0   # how long a reading must last before it counts
 
 
 def log(*args):
@@ -34,7 +41,8 @@ def log(*args):
 
 # ---------------------------------------------------------------- sounds
 def make_sounds():
-    """Write a soft wind chime and a short 'hello' note as WAV files (no extra libraries)."""
+    """Write the sounds as WAV files (no extra libraries): wind chime (keys out), hello (keys in),
+    flutter (break reminder: quick soft notes like wings), tap (a touch), focus on / off."""
     os.makedirs(SOUNDS, exist_ok=True)
     rate = 22050
 
@@ -63,6 +71,12 @@ def make_sounds():
              (0.95, 2349, 1.8, 0.7), (1.30, 1760, 2.0, 0.8), (1.70, 2093, 1.6, 0.6)]
     write("chime.wav", chime, 4.0)
     write("hello.wav", [(0.0, 1318, 4.0, 1.0), (0.18, 1975, 3.5, 0.8)], 1.5)
+    flutter = [(i * 0.07, (2093, 2349, 2637, 2349)[i % 4], 9.0, 0.6 + 0.4 * math.sin(i / 3)) for i in range(18)]
+    flutter += [(1.4, 1568, 2.5, 0.9), (1.75, 2093, 2.2, 0.7)]
+    write("flutter.wav", flutter, 3.2)
+    write("tap.wav", [(0.0, 2637, 14.0, 1.0)], 0.4)
+    write("focus_on.wav", [(0.0, 784, 3.0, 1.0), (0.22, 1175, 2.6, 0.9)], 1.4)
+    write("focus_off.wav", [(0.0, 1175, 3.0, 1.0), (0.22, 784, 2.6, 0.9)], 1.4)
 
 
 def play(name):
@@ -133,9 +147,9 @@ class Wings(threading.Thread):
 class SimHardware:
     """For testing on a laptop: prints everything, reads commands from the keyboard.
 
-    g / r            green / red button       up / down / press   joystick
-    thumbs / down / middle   camera gestures   on / off            key lock
-    touch            touch the butterfly
+    g / r            green / red button       in / out            keys into / out of the holder
+    touch            touch the butterfly pad  focus               touch the focus pad
+    up / down / press   joystick (older version)
     """
 
     def __init__(self):
@@ -146,12 +160,13 @@ class SimHardware:
         self.wings = Wings(lambda a: None)
         self._wing_pattern = None
         threading.Thread(target=self._read_keys, daemon=True).start()
-        log("SIM mode. Commands: g r | up down press | on off | touch  (gestures go over HTTP)")
+        log("SIM mode. Commands: g r | in out | touch focus | up down press")
 
     def _read_keys(self):
         keys = {"g": ("button", "approve"), "r": ("button", "reject"),
                 "up": ("joy", "up"), "down": ("joy", "down"), "press": ("joy", "press"),
-                "on": ("key", "on"), "off": ("key", "off"), "touch": ("touch", None)}
+                "in": ("key", "on"), "out": ("key", "off"), "on": ("key", "on"), "off": ("key", "off"),
+                "touch": ("touch", "butterfly"), "focus": ("touch", "focus")}
         for line in sys.stdin:
             key = line.strip().lower()
             if key in keys:
@@ -197,6 +212,39 @@ class SimHardware:
 
 
 # ---------------------------------------------------------------- Raspberry Pi hardware
+class KeyHolder:
+    """Turns proximity readings into 'keys in' / 'keys out'. A reading has to last a moment, so a hand
+    passing over the holder doesn't count. At start, keys already in = nothing happens; no keys =
+    Flutter waits quietly (screen off) until the keys go in."""
+
+    def __init__(self):
+        self.state = None            # None (not known yet), "in" or "out"
+        self.candidate, self.since = None, 0.0
+
+    def update(self, proximity, now=None):
+        now = time.time() if now is None else now
+        if proximity >= KEY_ON:
+            seen = "in"
+        elif proximity <= KEY_OFF:
+            seen = "out"
+        else:
+            seen = self.state        # in between: keep what we had
+        if seen == self.state or seen is None:
+            self.candidate = None
+            return None
+        if seen != self.candidate:
+            self.candidate, self.since = seen, now
+            return None
+        if now - self.since < (KEY_IN_SEC if seen == "in" else KEY_OUT_SEC):
+            return None
+        first = self.state is None
+        self.state, self.candidate = seen, None
+        if first:
+            log(f"key holder: keys {seen} at start")
+            return "start_off" if seen == "out" else None
+        return "on" if seen == "in" else "off"
+
+
 class QwiicButton:
     """SparkFun Qwiic button through raw registers, like Lab 2's button_device.py."""
     STATUS, BRIGHTNESS, GRANULARITY, CYCLE, OFF_TIME = 0x03, 0x19, 0x1A, 0x1B, 0x1D
@@ -322,10 +370,17 @@ class PiHardware:
             self.encoder = rotaryio.IncrementalEncoder(seesaw.Seesaw(self.i2c, 0x36))
             self.key_ref = -self.encoder.position
 
-        self.touch, self.touched = None, False
+        self.touch, self.touched = None, {pad: False for pad in PADS}
         if 0x5A in found:
             import adafruit_mpr121
             self.touch = adafruit_mpr121.MPR121(self.i2c)
+
+        self.key_sensor = None
+        if 0x39 in found:                  # APDS-9960 at the bottom of the key holder
+            from adafruit_apds9960.apds9960 import APDS9960
+            self.key_sensor = APDS9960(self.i2c)
+            self.key_sensor.enable_proximity = True
+        self.key_holder = KeyHolder()
 
         servo = None
         if 0x40 in found:
@@ -346,8 +401,9 @@ class PiHardware:
                 led.switch_to_output(value=False)
                 self.leds[name] = led
 
-        parts = {"screen": self.disp, "joystick": self.joystick, "key lock": self.encoder,
-                 "touch": self.touch, "wings servo": servo}
+        parts = {"screen": self.disp, "key holder (APDS-9960)": self.key_sensor,
+                 "touch pads (MPR121)": self.touch, "joystick": self.joystick, "key lock encoder": self.encoder,
+                 "wings servo": servo}
         log("parts:", ", ".join(f"{k} {'ok' if v is not None else 'missing'}" for k, v in parts.items()))
 
     # ---- inputs
@@ -374,10 +430,15 @@ class PiHardware:
                 events.append(("key", "off"))
                 self.key_ref = -self.encoder.position
         if self.touch:
-            now = self.touch[TOUCH_PAD].value
-            if now and not self.touched:
-                events.append(("touch", None))
-            self.touched = now
+            for pad, name in PADS.items():
+                now = self.touch[pad].value
+                if now and not self.touched[pad]:
+                    events.append(("touch", name))
+                self.touched[pad] = now
+        if self.key_sensor:
+            change = self.key_holder.update(self.key_sensor.proximity)
+            if change:
+                events.append(("key", change))
         return events
 
     # ---- outputs
