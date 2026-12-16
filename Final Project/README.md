@@ -8,6 +8,8 @@ Around that core, Flutter knows when I am at my desk. I put my keys on it when I
 
 ![The finished Flutter: the desk base with the key lock, and the Pi dock lid with the green and red buttons and the touch board](images/finished_device.jpg)
 
+Demo video of the finished device: [https://youtu.be/qIOlUqp56RM](https://youtu.be/qIOlUqp56RM)
+
 ## 1. Project plan
 
 ### Topic and motivation
@@ -114,6 +116,8 @@ Wiring (final version): everything is on one Qwiic / I2C chain from the Pi. Red 
 To run it: copy `pi/` to `~/flutter` on the Pi and run `bash ~/flutter/start.sh`. On the Mac, put the Pi's address (for example `http://192.168.1.123:8765`) in `~/.flutter_pi`, add the hooks from `mac/settings_snippet.json` to `~/.claude/settings.json`, run `python3 mac/flutter_mac.py` for the sounds, then use Claude Code as usual. `python flutter_pi.py --sim` runs the whole system on a laptop with typed commands instead of hardware.
 
 ## 5. Video
+
+Demo video of the finished device: [https://youtu.be/qIOlUqp56RM](https://youtu.be/qIOlUqp56RM)
 
 Functional check-off video: [https://youtube.com/shorts/NTUBmtU2kDk](https://youtube.com/shorts/NTUBmtU2kDk)
 
