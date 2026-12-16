@@ -42,18 +42,19 @@ Written and tested in simulation on the Mac, but not yet on the Pi: the rotary e
 
 **Final version (Dec 16).** The final Flutter uses only parts that I could get working reliably: the green and red buttons with their lights, the speaker, an APDS-9960 distance sensor that my keys lie on (keys there = at my desk, keys gone = away), and an MPR121 touch sensor where every pad means the same thing (snooze the break reminder). There is no screen. The program was tested in simulation on the Mac, including the sounds played through the Mac helper.
 
-On Dec 16 I tested the final version on the Pi with a step-by-step test script ([pi/full_test.py](pi/full_test.py)) that sends test requests from the Mac and checks how the Pi reacts. These passed:
+On Dec 16 I tested the final version on the Pi with a step-by-step test script ([pi/full_test.py](pi/full_test.py)) that sends test requests from the Mac and checks how the Pi reacts:
 
 - The green button approves a waiting request, and the answer reaches the Mac.
-- The red light shows a task that failed, and the green light stays on while tasks run.
-- Taking the keys off the sensor is detected. While the keys are gone, a waiting request goes straight back to the terminal and the buttons are ignored.
-- Putting the keys back is detected, and the work timer starts again. The key sensor reads 150–255 with keys on it and 28–38 without, so it switches at 100 (keys on) and 60 (keys off).
-- Every touch pad I tried (1, 2, 3, 4, 7, 8, 9 and 10) plays its own piano note.
-- The break reminder fires on time (tested with a shortened timer).
+- The red button rejects it. In the first run I pressed green by mistake; a separate red-only test got "deny" back on the Mac.
+- When a task fails the Pi switches to the error state (red light), and while tasks run to the running state (green light). The script checked the states; I didn't check these two lights by eye.
+- Taking the keys off the sensor is detected after 3 seconds. While the keys are gone, a waiting request goes straight back to the terminal and both buttons are ignored.
+- Putting the keys back is detected after 1 second, and the work timer starts again. The key sensor reads 150–255 with keys on it and 28–38 without, so it switches at 100 (keys on) and 60 (keys off).
+- Every touch pad I tried (1, 2, 3, 4, 7, 8, 9 and 10) registered and played its note.
+- The break reminder fired on time (with a 1-minute test timer) and the green light pulsed. Touching a pad snoozed it for ten more minutes and the pulsing stopped.
 
-One test failed: when I pressed red, the Pi read it as the green button, so the test request was approved instead of rejected. Either the two buttons' addresses are swapped or I pressed the wrong button.
+The demo video below shows the same sequence on the real device: keys off (wind chime, both lights for five seconds), keys back (hello), touch pads, the break reminder and the touch snooze.
 
-<mark>TODO: whether the red button was fixed, whether touching a pad snoozes the reminder on the Pi, and photos of people using it.</mark>
+<mark>TODO: photos of people using it.</mark>
 
 ## 3. Documentation of design process
 
