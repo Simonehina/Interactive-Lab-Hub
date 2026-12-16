@@ -3,7 +3,7 @@
 Qwiic / I2C
     0x6F red button, 0x6E green button (SparkFun Qwiic Button): reject / approve; their lights show the state
     0x39 APDS-9960 proximity sensor, facing up: keys lying on it = at my desk, no keys = away
-    0x5A MPR121 touch sensor: touching ANY pad counts as one touch (the butterfly)
+    0x5A MPR121 touch sensor: every pad does the same thing (the butterfly), each with its own piano note
 Speaker: on the Mac (played by mac/flutter_mac.py) or a USB speaker on the Pi, see FLUTTER_SPEAKER.
 No screen: the button lights and the sounds are the feedback.
 
@@ -22,10 +22,12 @@ import wave
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOUNDS = os.path.join(HERE, "sounds")
 
-KEY_ON, KEY_OFF = 60, 30             # APDS-9960 proximity (0-255): at least KEY_ON = keys on the sensor,
-                                     # at most KEY_OFF = no keys. Tune with key_test.py.
+KEY_ON, KEY_OFF = 100, 60            # APDS-9960 proximity (0-255): at least KEY_ON = keys on the sensor,
+                                     # at most KEY_OFF = no keys. Measured Dec 16: keys 150-255, none 28-38.
 KEY_ON_SEC, KEY_OFF_SEC = 1.0, 3.0   # how long a reading must last before it counts
-TOUCH_GAP = 0.6                      # seconds: touches closer together than this count once
+TOUCH_GAP = 0.15                     # seconds: a pad touched again sooner than this counts once
+# One piano note per MPR121 pad, from a pentatonic scale so any pads played together sound good
+PIANO = [262, 294, 330, 392, 440, 523, 587, 659, 784, 880, 1047, 1175]   # C4 D4 E4 G4 A4 C5 ... D6
 
 
 def log(*args):
@@ -39,6 +41,7 @@ def make_sounds(folder=None):
     hello    keys on the sensor            chime    keys taken away (a wind chime by the door)
     flutter  time for a break              tap      a touch when there is nothing to answer
     snooze   a touch during a break reminder: ten more minutes
+    piano_0 ... piano_11   one piano note per touch pad
     """
     folder = folder or SOUNDS
     os.makedirs(folder, exist_ok=True)
@@ -58,12 +61,31 @@ def make_sounds(folder=None):
                     break
                 samples[i] += env * (math.sin(2 * math.pi * freq * t)
                                      + 0.3 * math.sin(2 * math.pi * freq * 2.76 * t))
+        save(path, samples)
+
+    def save(path, samples):
         peak = max(abs(s) for s in samples) or 1
         with wave.open(path, "w") as f:
             f.setnchannels(1)
             f.setsampwidth(2)
             f.setframerate(rate)
-            f.writeframes(b"".join(struct.pack("<h", int(s / peak * 20000)) for s in samples))
+            f.writeframes(b"".join(struct.pack("<h", int(s / peak * 30000)) for s in samples))
+
+    def piano(name, freq, length=1.6):
+        """A simple piano-like note: a quick hammer attack, then overtones that die away faster."""
+        path = os.path.join(folder, name + ".wav")
+        if os.path.exists(path):
+            return
+        samples = []
+        for i in range(int(rate * length)):
+            t = i / rate
+            attack = min(1.0, t / 0.004)
+            v = 0.0
+            for k, amp in enumerate((1.0, 0.55, 0.3, 0.18, 0.1, 0.06), start=1):
+                f = freq * k * (1 + 0.0004 * k * k)           # piano strings are slightly out of tune upward
+                v += amp * math.exp(-t * (1.6 + 1.1 * k)) * math.sin(2 * math.pi * f * t)
+            samples.append(attack * v)
+        save(path, samples)
 
     write("chime", [(0.00, 1568, 2.2, 1.0), (0.35, 1975, 2.0, 0.8), (0.62, 1318, 2.4, 0.9),
                     (0.95, 2349, 1.8, 0.7), (1.30, 1760, 2.0, 0.8), (1.70, 2093, 1.6, 0.6)], 4.0)
@@ -72,6 +94,11 @@ def make_sounds(folder=None):
     write("flutter", flutter + [(1.4, 1568, 2.5, 0.9), (1.75, 2093, 2.2, 0.7)], 3.2)
     write("tap", [(0.0, 2637, 14.0, 1.0)], 0.4)
     write("snooze", [(0.0, 1760, 6.0, 1.0), (0.15, 1318, 5.0, 0.8)], 1.0)
+    for pad, freq in enumerate(PIANO):
+        piano(f"piano_{pad}", freq)
+
+
+VOLUME = int(os.environ.get("FLUTTER_VOLUME", 15))   # Pi speaker volume in percent
 
 
 def play(name):
@@ -79,6 +106,10 @@ def play(name):
     if not os.path.exists(path):
         return
     env = dict(os.environ, XDG_RUNTIME_DIR=f"/run/user/{os.getuid()}")
+    if shutil.which("pactl") and shutil.which("paplay"):
+        # set the volume before every sound: a USB speaker that is plugged in again comes back at 100%
+        subprocess.run(["pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{VOLUME}%"], env=env,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
     for cmd in (["paplay", path], ["aplay", "-q", path], ["afplay", path]):
         if shutil.which(cmd[0]):
             subprocess.Popen(cmd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -124,7 +155,7 @@ class SimHardware:
     """For testing on a laptop. Type a command and press Enter:
 
     g / r      green / red button        on / off   put the keys on the sensor / take them away
-    t          touch the MPR121 (any pad)
+    t0 ... t11 touch an MPR121 pad (t = pad 0)
     """
 
     def __init__(self):
@@ -132,11 +163,12 @@ class SimHardware:
         self.light_state = None
         make_sounds()
         threading.Thread(target=self._read_keys, daemon=True).start()
-        log("SIM mode. Commands: g r | on off | t")
+        log("SIM mode. Commands: g r | on off | t t0..t11")
 
     def _read_keys(self):
         keys = {"g": ("button", "approve"), "r": ("button", "reject"),
-                "on": ("keys", "on"), "off": ("keys", "off"), "t": ("touch", None)}
+                "on": ("keys", "on"), "off": ("keys", "off"), "t": ("touch", 0)}
+        keys.update({f"t{pad}": ("touch", pad) for pad in range(12)})
         for line in sys.stdin:
             key = line.strip().lower()
             if key in keys:
@@ -211,7 +243,7 @@ class PiHardware:
             if addr in found:
                 self.buttons[action] = QwiicButton(self.i2c, addr)
 
-        self.touch, self.was_touched, self.last_touch = None, False, 0.0
+        self.touch, self.was_touched, self.last_touch = None, 0, [0.0] * 12
         if 0x5A in found:
             import adafruit_mpr121
             self.touch = adafruit_mpr121.MPR121(self.i2c)
@@ -233,11 +265,13 @@ class PiHardware:
             if button.clicked():
                 events.append(("button", action))
         if self.touch:
-            touched = self.touch.touched() != 0          # any of the 12 pads
+            touched = self.touch.touched()               # one bit per pad
             now = time.time()
-            if touched and not self.was_touched and now - self.last_touch > TOUCH_GAP:
-                events.append(("touch", None))
-                self.last_touch = now
+            for pad in range(12):
+                bit = 1 << pad
+                if touched & bit and not self.was_touched & bit and now - self.last_touch[pad] > TOUCH_GAP:
+                    events.append(("touch", pad))
+                    self.last_touch[pad] = now
             self.was_touched = touched
         if self.key_sensor:
             change = self.keys.update(self.key_sensor.proximity)

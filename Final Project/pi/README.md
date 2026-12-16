@@ -19,7 +19,8 @@ Settings (environment variables for `start.sh`):
 | `FLUTTER_BREAK_MIN` | 50 | minutes of work before the break reminder |
 | `FLUTTER_SNOOZE_MIN` | 10 | minutes a touch adds |
 | `FLUTTER_REMIND_EVERY_SEC` | 180 | how often the flutter sound repeats while the reminder is on |
-| `FLUTTER_SPEAKER` | mac | `mac` = the speaker on the Mac (played by `mac/flutter_mac.py`), `pi` = USB speaker on the Pi, `both` |
+| `FLUTTER_SPEAKER` | pi | `pi` = USB speaker on the Pi, `mac` = the speaker on the Mac (played by `mac/flutter_mac.py`), `both` |
+| `FLUTTER_VOLUME` | 15 | Pi speaker volume in percent, set before every sound |
 
 ## First-time setup on the Pi
 
@@ -56,7 +57,7 @@ On the Mac:
 
 1. `~/.flutter_pi` holds the Pi's address, e.g. `http://192.168.1.123:8765` (update it when the IP changes).
 2. The hooks from `../mac/settings_snippet.json` are in `~/.claude/settings.json`.
-3. `python3 ../mac/flutter_mac.py` in a terminal: plays Flutter's sounds on the Mac's speaker and tells the Pi how long I've used the Mac.
+3. Optional: `python3 ../mac/flutter_mac.py` in a terminal tells the Pi how long I've used the Mac, and plays Flutter's sounds on the Mac's speaker when `FLUTTER_SPEAKER=mac`.
 4. Use Claude Code as usual.
 
 If the Pi is off, the keys are away, or nobody presses a button within 60 s, Claude Code asks in the terminal as usual.

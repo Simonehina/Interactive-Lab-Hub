@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="145mm" height="80mm" viewBox="0 0 145 80">
+<!-- area_C_test_cut_first.svg: red = cut through. Parts: fit test A, fit test B. Origin = corner of the clean area. -->
+<polyline points="62.900,55.900 62.900,74.100 93.100,74.100 93.100,55.900 82.900,55.900 82.900,58.900 73.100,58.900 73.100,55.900 62.900,55.900" fill="none" stroke="#FF0000" stroke-width="0.1"/>
+<polyline points="94.900,74.100 125.100,74.100 125.100,58.900 115.100,58.900 115.100,55.900 104.900,55.900 104.900,58.900 94.900,58.900 94.900,74.100" fill="none" stroke="#FF0000" stroke-width="0.1"/>
+</svg>

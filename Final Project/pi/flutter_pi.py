@@ -9,7 +9,8 @@ Flutter keeps an eye on my Claude Code tasks and on whether I'm at my desk:
   button lights          both pulse = a task waits for me   red on = a task stopped with an error
                          green on = tasks are running        green pulses = time for a break
   break reminder         after BREAK_MIN minutes of work: the flutter sound, then again every few minutes
-  touch (any pad)        during a break reminder: ten more minutes. Otherwise a small tap sound.
+  touch (any pad)        each pad plays its own piano note; all pads do the same thing:
+                         during a break reminder, ten more minutes
   speaker                all sounds; FLUTTER_SPEAKER says whether they play on the Mac or the Pi
 
 Run on the Pi (Lab 2 environment):  bash ~/flutter/start.sh
@@ -27,8 +28,8 @@ TOKEN = os.environ.get("FLUTTER_TOKEN", "")
 BREAK_MIN = float(os.environ.get("FLUTTER_BREAK_MIN", 50))     # minutes of work before the reminder
 SNOOZE_MIN = float(os.environ.get("FLUTTER_SNOOZE_MIN", 10))   # a touch gives this many more minutes
 REMIND_EVERY = float(os.environ.get("FLUTTER_REMIND_EVERY_SEC", 180))   # flutter sound repeats this often
-SPEAKER = os.environ.get("FLUTTER_SPEAKER", "mac")   # "mac" = the speaker on the Mac (flutter_mac.py plays it),
-                                                     # "pi" = a USB speaker on the Pi, "both"
+SPEAKER = os.environ.get("FLUTTER_SPEAKER", "pi")    # "pi" = the USB speaker on the Pi, "mac" = the Mac's
+                                                     # speaker (mac/flutter_mac.py plays it), "both"
 RUNNING, WAITING, ERROR, IDLE = "running", "waiting", "error", "idle"
 
 # Claude Code hook event -> task state. Events not listed here are ignored.
@@ -152,17 +153,17 @@ class Board:
             self.sound("chime")
             log("keys off: see you")
 
-    def touch(self):
+    def touch(self, pad):
         if not self.here:
             return
+        self.sound(f"piano_{pad}")
         if self.reminding:
             self.snooze_until = time.time() + SNOOZE_MIN * 60
             self.reminding = False
-            self.sound("snooze")
-            log(f"touch: {SNOOZE_MIN:g} more minutes")
+            threading.Timer(0.6, self.sound, args=("snooze",)).start()   # after the piano note
+            log(f"touch pad {pad}: {SNOOZE_MIN:g} more minutes")
         else:
-            self.sound("tap")
-            log(f"touch: working for {self.worked_seconds() / 60:.0f} min, no reminder yet")
+            log(f"touch pad {pad}: working for {self.worked_seconds() / 60:.0f} min, no reminder yet")
 
     # ---------------------------------------------------------- break reminder
     def restart_work(self):
@@ -248,7 +249,7 @@ def input_loop(board):
             elif kind == "keys":
                 board.keys(value)
             elif kind == "touch":
-                board.touch()
+                board.touch(value or 0)
         time.sleep(0.05)
 
 

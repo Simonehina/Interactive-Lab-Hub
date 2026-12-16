@@ -71,8 +71,8 @@ while time.time() < end:
 
 print("4. Sounds on the Pi's speaker:")
 hw.make_sounds()
-for name in ("hello", "chime", "flutter", "tap", "snooze"):
+for name in ("hello", "chime", "flutter", "snooze") + tuple(f"piano_{i}" for i in range(12)):
     print("  ", name)
     hw.play(name)
-    time.sleep(3.5 if name in ("chime", "flutter") else 1.5)
+    time.sleep(3.5 if name in ("chime", "flutter") else 0.6 if name.startswith("piano") else 1.5)
 print("Done.")

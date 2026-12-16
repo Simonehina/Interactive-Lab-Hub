@@ -42,13 +42,26 @@ Written and tested in simulation on the Mac, but not yet on the Pi: the rotary e
 
 **Final version (Dec 16).** The final Flutter uses only parts that I could get working reliably: the green and red buttons with their lights, the speaker, an APDS-9960 distance sensor that my keys lie on (keys there = at my desk, keys gone = away), and an MPR121 touch sensor where every pad means the same thing (snooze the break reminder). There is no screen. The program was tested in simulation on the Mac, including the sounds played through the Mac helper.
 
-<mark>TODO: confirm what works on the Pi with the final parts (key holder readings, touch pads, sounds), with photos of people using it.</mark>
+On Dec 16 I tested the final version on the Pi with a step-by-step test script ([pi/full_test.py](pi/full_test.py)) that sends test requests from the Mac and checks how the Pi reacts. These passed:
+
+- The green button approves a waiting request, and the answer reaches the Mac.
+- The red light shows a task that failed, and the green light stays on while tasks run.
+- Taking the keys off the sensor is detected. While the keys are gone, a waiting request goes straight back to the terminal and the buttons are ignored.
+- Putting the keys back is detected, and the work timer starts again. The key sensor reads 150–255 with keys on it and 28–38 without, so it switches at 100 (keys on) and 60 (keys off).
+- Every touch pad I tried (1, 2, 3, 4, 7, 8, 9 and 10) plays its own piano note.
+- The break reminder fires on time (tested with a shortened timer).
+
+One test failed: when I pressed red, the Pi read it as the green button, so the test request was approved instead of rejected. Either the two buttons' addresses are swapped or I pressed the wrong button.
+
+<mark>TODO: whether the red button was fixed, whether touching a pad snoozes the reminder on the Pi, and photos of people using it.</mark>
 
 ## 3. Documentation of design process
 
 ### First sketches and notes
 
-<mark>TODO: photos of my own hand sketches and notes from the first concept.</mark>
+My first hand sketch of Flutter:
+
+![My first hand sketch](images/first_sketch.jpg)
 
 ### How the idea developed
 
@@ -79,13 +92,15 @@ With the corrected start-up code the parts printed. All the printed parts before
 
 ![All the printed parts](images/printed_parts.jpg)
 
-<mark>TODO: whether the acrylic shell was built, and a photo of the assembled device.</mark>
+The assembled device is in the photo at the top of this page. Later I also designed a small laser-cut acrylic storage box that fits the offcuts I had (three versions in [laser/](laser/), the last one in [laser/storage_box_v3/](laser/storage_box_v3/README.md)).
+
+<mark>TODO: whether the acrylic shell or the storage box was cut.</mark>
 
 **9. A simpler Flutter that actually runs (Dec 15 – Dec 16).** When I assembled the printed parts, several things failed. The butterfly cradle left no room beside the servo for its cable, so the servo could not be mounted and the wings never moved. The rotary encoder for the key lock went missing. And the screen turned out to be basically unusable in the final build. Instead of reprinting and rebuilding again, I rebuilt Flutter around the parts I had working: the two buttons, the speaker, the APDS-9960 and the MPR121. Each lost feature has a simpler replacement that keeps the same idea:
 
 - The turning key lock became a distance sensor that my keys lie on, close to my idea from Nov 11 (step 2). Putting the keys down is as clear a signal as turning them, and it needs no moving parts. The sensor has to see the keys (or their absence) for a moment before it counts, so a hand passing over it doesn't switch the device off.
 - The screen became light and sound. The buttons were already lit, so they now carry the whole state: both pulse when a task waits for me, red when one failed, green while tasks run. Each event also has its own sound.
-- The moving butterfly became a sound and a touch. The break reminder is a soft fluttering sound and a pulsing green light, and touching the butterfly still gives me ten more minutes, as in the teacher feedback from step 3 (every output has an input). At first I gave the touch sensor's pads different jobs, but the pads are small and easy to mix up, so every pad now does the same thing.
+- The moving butterfly became a sound and a touch. The break reminder is a soft fluttering sound and a pulsing green light, and touching the butterfly still gives me ten more minutes, as in the teacher feedback from step 3 (every output has an input). At first I gave the touch sensor's pads different jobs, but the pads are small and easy to mix up, so every pad now does the same thing. To keep touching it playful, each pad plays its own piano note first, from a pentatonic scale so any pads played together sound good.
 - The camera and gestures were already optional after step 5; the final version doesn't need them. Whether I am at my desk now comes from my keys, which is simpler and more private than a camera.
 
 The code of the earlier version is kept in `pi/earlier_version/`, so nothing was thrown away.
@@ -94,7 +109,7 @@ The code of the earlier version is kept in `pi/earlier_version/`, so nothing was
 
 ### User testing
 
-<mark>TODO: confirm or change this plan.</mark> Plan: give each tester a running Claude Code task that will ask for permission, without explaining the device. Watch whether they notice the yellow screen, whether they understand green = approve and red = reject without being told, and how long it takes them to answer. Then ask what they expected the butterfly and the sounds to mean.
+<mark>TODO: confirm or change this plan.</mark> Plan: give each tester a running Claude Code task that will ask for permission, without explaining the device. Watch whether they notice the two pulsing buttons and the sound, whether they understand green = approve and red = reject without being told, and how long it takes them to answer. Then ask them to take the keys off and put them back, and to touch the pads during a break reminder, and ask what they expected the sounds and lights to mean.
 
 <mark>TODO: Round 1 — who tested it (no names needed), what they did and said, what I changed afterwards.</mark>
 
@@ -105,13 +120,13 @@ The code of the earlier version is kept in `pi/earlier_version/`, so nothing was
 | Folder | What is in it |
 |---|---|
 | [concept.md](concept.md) | The revised concept plan (Nov 11) |
-| [pi/](pi/) | Pi program (final version). `flutter_pi.py` runs the HTTP server, the AI tasks, keys, touch, break reminder, lights and sounds; `hardware.py` drives the parts and skips whatever isn't plugged in; `parts_test.py` checks every part; `key_test.py` shows the key sensor's readings for tuning; `start.sh` starts Flutter. `earlier_version/` has the code with the screen, camera, joystick, key lock and servo butterfly. Setup and wiring: [pi/README.md](pi/README.md). |
+| [pi/](pi/) | Pi program (final version). `flutter_pi.py` runs the HTTP server, the AI tasks, keys, touch, break reminder, lights and sounds; `hardware.py` drives the parts and skips whatever isn't plugged in; `parts_test.py` checks every part; `key_test.py` shows the key sensor's readings for tuning; `full_test.py` tests every feature step by step from the Mac; `start.sh` starts Flutter. `earlier_version/` has the code with the screen, camera, joystick, key lock and servo butterfly. Setup and wiring: [pi/README.md](pi/README.md). |
 | [mac/](mac/) | `flutter_hook.py` is the Claude Code hook (also plays the task sounds); `settings_snippet.json` is the hook configuration for `~/.claude/settings.json`; `flutter_mac.py` tracks computer use and plays Flutter's own sounds (hello, wind chime, flutter) on the Mac's speaker; `nfc_shortcuts.md` sets up the NFC stickers. |
 | [cad/](cad/), [stl/](stl/) | Python CAD scripts (they generate the STL files) and renders, for the butterfly, desk base, Pi dock, key lock and shell |
 | [print/](print/) | Sliced Bambu files (H2S and X1C) and how they were sliced: [print/README.md](print/README.md) |
-| [laser/](laser/) | Laser-cut files: the acrylic butterfly and the stacked acrylic shell, with assembly steps in [laser/shell_v1/README.md](laser/shell_v1/README.md) (red = cut, blue = engrave) |
+| [laser/](laser/) | Laser-cut files: the acrylic butterfly, the stacked acrylic shell, with assembly steps in [laser/shell_v1/README.md](laser/shell_v1/README.md) (red = cut, blue = engrave), and the acrylic storage box (`storage_box_v1`–`v3`) |
 
-Wiring (final version): everything is on one Qwiic / I2C chain from the Pi. Red button 0x6F, green button 0x6E (both ship as 0x6F; change the green one once with `set_button_address.py`), APDS-9960 0x39 (facing up, the keys lie on it), MPR121 0x5A (any pad). The speaker is connected to the Mac (or to the Pi over USB with `FLUTTER_SPEAKER=pi`).
+Wiring (final version): everything is on one Qwiic / I2C chain from the Pi. Red button 0x6F, green button 0x6E (both ship as 0x6F; change the green one once with `set_button_address.py`), APDS-9960 0x39 (facing up, the keys lie on it), MPR121 0x5A (any pad). The speaker is a USB speaker on the Pi, at 15% volume (`FLUTTER_VOLUME`); with `FLUTTER_SPEAKER=mac` the Mac plays the sounds instead.
 
 To run it: copy `pi/` to `~/flutter` on the Pi and run `bash ~/flutter/start.sh`. On the Mac, put the Pi's address (for example `http://192.168.1.123:8765`) in `~/.flutter_pi`, add the hooks from `mac/settings_snippet.json` to `~/.claude/settings.json`, run `python3 mac/flutter_mac.py` for the sounds, then use Claude Code as usual. `python flutter_pi.py --sim` runs the whole system on a laptop with typed commands instead of hardware.
 
