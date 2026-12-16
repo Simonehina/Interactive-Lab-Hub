@@ -6,7 +6,7 @@ Flutter is a small desk companion for people who work with AI coding agents. It 
 
 Around that core, Flutter knows when I am at my desk. I put my keys on it when I sit down: it says hello and starts counting my work time. When I pick up my keys to leave, it plays a wind chime like a chime by the front door, hands any waiting approval back to the terminal and goes quiet. After a long stretch of work it reminds me to stand up with a soft fluttering sound, and the green light pulses. Touching the butterfly answers it: ten more minutes.
 
-<mark>TODO: one photo of the finished device on my desk.</mark>
+![The finished Flutter: the desk base with the key lock, and the Pi dock lid with the green and red buttons and the touch board](images/finished_device.jpg)
 
 ## 1. Project plan
 
