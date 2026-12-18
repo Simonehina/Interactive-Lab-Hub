@@ -67,7 +67,7 @@ Need to acquire:
 
 ## Sketch
 
-<!-- Hand-drawn sketch goes here -->
+![Hand-drawn Flutter concept](images/first_sketch.jpg)
 
 ## AI disclosure
 
