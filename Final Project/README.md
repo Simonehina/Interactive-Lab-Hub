@@ -12,7 +12,7 @@ Demo video of the finished device (edited, with captions): [https://youtube.com/
 
 Uncut recording: [https://youtu.be/qIOlUqp56RM](https://youtu.be/qIOlUqp56RM)
 
-[Project plan](#1-project-plan) · [Hardware tests](#2-functioning-project) · [Design process](#3-documentation-of-design-process) · [User testing](#user-testing) · [Files](#4-archive-of-code-and-design-files) · [Videos](#5-video)
+[Project plan](#1-project-plan) · [Hardware tests](#2-functioning-project) · [Design process](#3-documentation-of-design-process) · [User testing](#user-testing) · [Files](#4-archive-of-code-and-design-files) · [Videos](#5-video) · [Reflections](#6-reflections-on-process)
 
 ## 1. Project plan
 
@@ -72,8 +72,6 @@ The [demo video](#5-video) shows keys off, keys back, the touch pads, the break 
 
 The [check-off video](https://youtube.com/shorts/NTUBmtU2kDk) shows the earlier screen and the Mac → Pi → button → Mac approval loop. That screen listed tasks and changed color. The camera, gesture controls and moving butterfly belonged to this stage. I tested the rotary key lock, joystick and NFC commands in simulation. The [earlier code](pi/earlier_version/) is archived separately.
 
-<!-- Add a consented participant photo or video still here. Keep the device-only demo separate. -->
-
 ## 3. Documentation of design process
 
 ### First sketches and notes
@@ -101,8 +99,6 @@ My first hand sketch of Flutter:
 
 [Acrylic butterfly cutting file](laser/butterfly_acrylic_v1.svg) · [Assembly drawings for the earlier mechanism](assembly_guide/README.md)
 
-<!-- Add a photograph of the acrylic butterfly on the servo if available. -->
-
 **7. Sound, and cutting to the core (Dec 7).** I experimented with different Mac sounds for completion, permission requests and errors. The hook selects a completion tone from a small set using the project folder name, so two projects can share a sound. A friend's project made me rethink how integrated Flutter is: it records his day and passes the important parts to his AI, so the AI knows what already happened in real life. That pushed me to think of Flutter as the physical part of my AI's "harness": it tells me what the AI is doing, and it could tell the AI what I am doing (whether I am at my desk, what I already approved). For the presentation I decided to cut back to what was solid: the screen, the green and red buttons and the sounds, without the butterfly.
 
 **8. Why the prints failed, and one shell for everything (Dec 7 – Dec 14).** The printed parts kept failing as "spaghetti". The cause turned out not to be the model: my sliced files started with a generic printer start-up routine instead of Bambu's own, so the printer never levelled the bed or pressed the first layer onto the plate. The files were re-sliced with the correct start-up code, brims, a slower first layer and slower walls (see [print/README.md](print/README.md)). In parallel I started designing a stacked, laser-cut acrylic shell that holds every part (Pi and screen, buttons, joystick, key lock, butterfly servo, sticky notes and a twisted pen vessel), so nothing large has to be 3D printed.
@@ -119,8 +115,6 @@ With the corrected start-up code the parts printed. All the printed parts before
 
 The assembled device is in the photo at the top of this page. Later I also designed a small laser-cut acrylic storage box that fits the offcuts I had (three versions in [laser/](laser/), the last one in [laser/storage_box_v3/](laser/storage_box_v3/README.md)).
 
-<!-- Confirm fabrication status of shell and storage box before describing physical builds. -->
-
 **9. A simpler Flutter that actually runs (Dec 15 – Dec 16).** When I assembled the printed parts, several things failed. The butterfly cradle left no room beside the servo for its cable, so the servo could not be mounted and the wings never moved. The rotary encoder for the key lock went missing. And the screen turned out to be basically unusable in the final build. Instead of reprinting and rebuilding again, I rebuilt Flutter around the parts I had working: the two buttons, the speaker, the APDS-9960 and the MPR121. Each lost feature has a simpler replacement that keeps the same idea:
 
 - The turning key lock became a distance sensor that my keys lie on, close to my idea from Nov 11 (step 2). Putting the keys down is as clear a signal as turning them, and it needs no moving parts. The sensor has to see the keys (or their absence) for a moment before it counts, so a hand passing over it doesn't switch the device off.
@@ -130,7 +124,13 @@ The assembled device is in the photo at the top of this page. Later I also desig
 
 The code of the earlier version is kept in `pi/earlier_version/`, so nothing was thrown away.
 
-**What I would do next.** <mark>TODO (my own words): the next version I would build.</mark> The direction from step 7 is to make Flutter pass my state to the AI: when my keys are gone, send approvals to my phone instead of the desk buttons; keep a short status file the AI reads (at my desk or not, how long I've worked, what I already approved or rejected), so it stops asking about things I already decided.
+### What I would do next
+
+**Prototype one wing and the gear pair separately.** I’d move a single organza wing by hand to check whether the fabric catches near the hinge. On a separate test base, I’d adjust the spacing between the two gears and turn them through a full cycle before attaching the wings.
+
+**Check cable clearance.** I’d mark the cable path on a cardboard mock-up, then check that I can seat the servo, close the lid and reach the connector without tugging on the wire.
+
+**Carry the desk state over to the Mac.** The key sensor already tells Flutter when I leave. The next step would be to route approval requests to my phone while I’m away. I would also try a small status file that records whether I’m at the desk, how long I’ve been working and which requests I’ve already answered.
 
 ### User testing
 
@@ -146,30 +146,17 @@ My plan was to give each person a goal without explaining the controls. I wanted
 | Leaving the desk | “Take your keys with you, then come back and settle in.” | Where the keys go on return, whether the person waits for feedback and what they think the chime and greeting mean. |
 | A break reminder | “You want a little more time to finish your work.” | The first action after the sound, whether the person finds the touch board and how they know the reminder has stopped. |
 
-**Session notes.** I have the records on my phone. I still need to check them before reporting individual actions, comments and timing.
+**Session records.** I still need to review the notes on my phone before I can report what each person tried first, where they needed a hint and how they interpreted the feedback. The table above describes the tasks I set out to observe. The hardware checks in [section 2](#2-functioning-project) establish how the device responds to each input.
 
-<!-- Round 1 draft. Copy the relevant sentences for each person. Delete any sentence the recording cannot support.
-When both lights began to pulse, [ID] first [action]. After [prompt, if any], they [outcome]. They described the two buttons as [paraphrase]. [clip time]
-When [ID] took the keys, [reaction to the chime]. On returning, they placed the keys [where] and [response to the greeting or silence]. [clip time]
-When the break reminder sounded, [ID] first [action]. They [did or did not] find the touch board without help. They interpreted [feedback] as [meaning in their own words]. [clip time]
--->
+#### Proposed change · A label next to the touch pads
 
-#### Between rounds · One change to check
+The green button has two roles. When both lights pulse, pressing green approves a request. When green pulses alone, the button signals a break, but the touch board controls the snooze. My hypothesis is that someone who just used green to approve a request might press it again to postpone a break.
 
-**Design hypothesis.** When the green button pulses on its own, it might look like the place to press. I would try a small “Tap for 10 more minutes” label beside the touch pads. The first thing to check is where someone reaches when the reminder sounds. The second is whether they can tell how much extra time they have gained.
+I would put a small “Tap for 10 more minutes” label beside the touch pads. The clearest sign that the label helps would be someone reaching for the pads first and knowing how much extra time they gained.
 
-<!-- If a change was made, replace the hypothesis with the actual revision.
-I noticed [specific action or comment] during [task]. I changed [one detail] from [before] to [after] because [reason]. I wanted to see whether [observable action] would change in the next round. [before and after photos]
--->
+#### Round 2 · Follow-up plan
 
-#### Round 2 · Checking the revision
-
-The follow-up plan is to repeat the same tasks with new participants and keep the prompts and timer consistent. For each task, compare the first action, whether the person finished without help and how they interpreted the feedback. Record any new hesitation as well as any improvement.
-
-<!-- Round 2 draft. Use only after confirming the follow-up and which version was tested.
-With [revision], [ID] first [action] when [cue]. They [outcome] with [any help given]. [clip time]
-In the first round, [count] of [total] people completed [task] without a hint. In the second, [count] of [total] did. The clearest difference was [observed difference, if any]. [remaining uncertainty or difference in test conditions]
--->
+I would give new participants the same three tasks with the same prompts and timer. For each round, I would compare how many people went straight to the touch board, how many needed a hint and how many could explain what the tap did. I would also check whether the label distracted anyone from the approval buttons during a request. No second-round results are available here.
 
 [Facilitator prompts and observation sheet](testing/README.md) · [Participant video status](#5-video)
 
@@ -207,13 +194,15 @@ Uncut recording: [https://youtu.be/qIOlUqp56RM](https://youtu.be/qIOlUqp56RM)
 
 Functional check-off video: [https://youtube.com/shorts/NTUBmtU2kDk](https://youtube.com/shorts/NTUBmtU2kDk)
 
-**Participant testing.** The videos above show my demonstrations. A separate participant clip has yet to be linked.
-
-<!-- Link footage cleared for sharing and add timestamps for each round. -->
+**Participant testing.** I operated Flutter in all three videos above. No participant footage is linked here. The [user testing section](#user-testing) describes the tasks and the proposed follow-up.
 
 ## 6. Reflections on process
 
-<mark>TODO (my own words, no AI): what I learned, or wish I knew at the start.</mark>
+I could picture exactly how I wanted the butterfly to move. I wanted the wings to open and close together, just enough to catch my eye while I was working. What I had a much harder time picturing was how the two gears underneath would make that happen. I had very little experience designing gears, especially figuring out how far apart to place their centers so the teeth could mesh and turn freely. I wish I’d tested that small part of the mechanism on its own before spending so much time refining the shape of the wings.
+
+I’m still curious about using organza for the wings. I’d keep the thin outline I liked in the second design and stretch a piece of organza across the open space inside it. I’d like to see how the fabric catches the light as the wing tilts. If a small movement is enough to make the whole wing shimmer, the butterfly could give me a gentle reminder to take a break with a much shorter stroke.
+
+The detail that stopped me from mounting the servo was its cable. When I designed the desk enclosure, I’d made room for the body of the servo and forgotten that the wire comes out of the side and needs space to bend. I could have caught that with a piece of cardboard and the actual servo. Next time I’ll plug everything in, lay out the wires and try closing the lid before I commit to a print.
 
 ## 7. Group work distribution
 
