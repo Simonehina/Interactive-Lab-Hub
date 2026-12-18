@@ -131,7 +131,7 @@ The code of the earlier version is kept in `pi/earlier_version/`, so nothing was
 
 Wiring (final version): everything is on one Qwiic / I2C chain from the Pi. Red button 0x6F, green button 0x6E (both ship as 0x6F; change the green one once with `set_button_address.py`), APDS-9960 0x39 (facing up, the keys lie on it), MPR121 0x5A (any pad). The speaker is a USB speaker on the Pi, at 15% volume (`FLUTTER_VOLUME`); with `FLUTTER_SPEAKER=mac` the Mac plays the sounds instead.
 
-To run it: copy `pi/` to `~/flutter` on the Pi and run `bash ~/flutter/start.sh`. On the Mac, put the Pi's address (for example `http://192.168.1.123:8765`) in `~/.flutter_pi`, add the hooks from `mac/settings_snippet.json` to `~/.claude/settings.json`, run `python3 mac/flutter_mac.py` for the sounds, then use Claude Code as usual. `python flutter_pi.py --sim` runs the whole system on a laptop with typed commands instead of hardware.
+To run it: copy `pi/` to `~/flutter` on the Pi and run `bash ~/flutter/start.sh`. On the Mac, put the Pi's address (for example `http://192.168.1.123:8765`) in `~/.flutter_pi`, add the hooks from `mac/settings_snippet.json` to `~/.claude/settings.json`, then use Claude Code as usual. The sounds play from the USB speaker on the Pi; `python3 mac/flutter_mac.py` is optional (it tells the Pi how long I've used the Mac, and plays the sounds on the Mac with `FLUTTER_SPEAKER=mac`). `python flutter_pi.py --sim` runs the whole system on a laptop with typed commands instead of hardware.
 
 ## 5. Video
 
