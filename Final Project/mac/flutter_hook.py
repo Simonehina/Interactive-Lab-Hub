@@ -4,12 +4,13 @@
 Claude Code runs this script on each hook event and passes the event as JSON on
 stdin.
   - Most events: tell the Pi what happened (running / waiting / done / error).
-  - PermissionRequest: wait for the green / red button or a gesture on the Pi and
-    answer the request with it.
-  - PreToolUse: ask the Pi whether this task was stopped with a gesture; if so,
-    stop Claude before its next step.
+  - PermissionRequest: wait for the green / red button on the Pi and answer the
+    request with it.
+  - PreToolUse: nothing in the final version (the earlier version stopped a task
+    with a camera gesture here), so no extra network call before every tool.
 If the Pi can't be reached or nobody answers in time, the hook prints nothing and
 Claude Code carries on as usual (the normal prompt appears in the terminal).
+FLUTTER_QUIET=1 turns the hook off, e.g. for the nightly notes digest (flutter_notes.py).
 
 Where the Pi is: set FLUTTER_PI_URL (e.g. http://192.168.1.123:8765), or put the
 URL on the first line of ~/.flutter_pi. An optional second line is the token
@@ -78,7 +79,7 @@ def post(path, data, timeout):
 
 
 def terminal_tty():
-    """The terminal this Claude Code runs in, so the joystick can bring it to the front."""
+    """The terminal this Claude Code runs in (the earlier version's joystick brought it to the front)."""
     try:
         tty = subprocess.run(["ps", "-o", "tty=", "-p", str(os.getpid())],
                              capture_output=True, text=True, timeout=2).stdout.strip()
@@ -88,7 +89,7 @@ def terminal_tty():
 
 
 def describe(tool, tool_input):
-    """A short line for the Pi screen, e.g. 'Bash: npm test'."""
+    """A short line for the Pi's log and desk web page, e.g. 'Bash: npm test'."""
     if tool == "Bash":
         what = tool_input.get("command", "")
     elif "file_path" in tool_input:
@@ -100,6 +101,8 @@ def describe(tool, tool_input):
 
 
 def main():
+    if os.environ.get("FLUTTER_QUIET") == "1":
+        return
     event = json.load(sys.stdin)
     name = event.get("hook_event_name", "")
     session = event.get("session_id", "unknown")
@@ -107,10 +110,7 @@ def main():
     base = {"session": session, "label": label}
 
     if name == "PreToolUse":
-        if (post("/check", base, 0.5) or {}).get("stop"):
-            print(json.dumps({"continue": False,
-                              "stopReason": "Stopped with a gesture on Flutter."}))
-        return
+        return   # the earlier version asked the Pi here whether a gesture stopped the task
 
     if name == "PermissionRequest":
         play("waiting")
