@@ -41,6 +41,7 @@ def make_sounds(folder=None):
     hello    keys on the sensor            chime    keys taken away (a wind chime by the door)
     flutter  time for a break              tap      a touch when there is nothing to answer
     snooze   a touch during a break reminder: ten more minutes
+    notes    after the hello: last night's class notes are ready (open /notes, or tap the NFC sticker)
     piano_0 ... piano_11   one piano note per touch pad
     """
     folder = folder or SOUNDS
@@ -94,6 +95,8 @@ def make_sounds(folder=None):
     write("flutter", flutter + [(1.4, 1568, 2.5, 0.9), (1.75, 2093, 2.2, 0.7)], 3.2)
     write("tap", [(0.0, 2637, 14.0, 1.0)], 0.4)
     write("snooze", [(0.0, 1760, 6.0, 1.0), (0.15, 1318, 5.0, 0.8)], 1.0)
+    write("notes", [(0.0, 1047, 5.0, 0.8), (0.16, 1318, 5.0, 0.8), (0.32, 1568, 4.0, 0.9),
+                    (0.55, 2093, 3.0, 0.7)], 1.8)
     for pad, freq in enumerate(PIANO):
         piano(f"piano_{pad}", freq)
 

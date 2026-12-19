@@ -4,7 +4,7 @@
 
 Flutter is a desk companion for working with Claude Code. I wanted to answer a permission request without digging through terminal windows, and I wanted to take breaks even when I was deep in a task. The final build uses two illuminated buttons, a spot for my keys and a touch board. It has no screen.
 
-Both buttons pulse when a request needs a decision. Green approves the request and red declines it. Picking up my keys tells Flutter I’m leaving. When I’m back at my desk, a fluttering sound and a pulsing green light remind me to take a break after 50 minutes. A tap on any pad gives me ten more minutes.
+Both buttons pulse when a request needs a decision. Green approves the request and red declines it. Picking up my keys tells Flutter I’m leaving. When I’m back at my desk, a fluttering sound and a pulsing green light remind me to take a break after 50 minutes. A tap on any pad gives me ten more minutes. After user testing I added a web page that says in words what the lights mean, and a nightly digest of my class notes that an NFC sticker opens on my phone.
 
 ![The finished Flutter: the desk base with the key lock, and the Pi dock lid with the green and red buttons and the touch board](images/finished_device.jpg)
 
@@ -38,7 +38,7 @@ Parts in the earlier plan: Raspberry Pi 5, Adafruit Mini PiTFT, SparkFun Qwiic b
 
 Fall-back plan: if the hook could not wait for an answer from the Pi, the buttons would type into the terminal instead; if gestures were unreliable, the buttons would stay the main input; if the printed butterfly failed, a simpler single-servo butterfly would replace it. Two of these fall-backs were actually used (see section 3), and in the end I simplified the whole device (step 9 in section 3).
 
-Parts in the final version: Raspberry Pi 5, SparkFun Qwiic buttons (red and green), APDS-9960 proximity sensor (keys), MPR121 touch sensor, speaker, Qwiic cables, PLA prints.
+Parts in the final version: Raspberry Pi 5, SparkFun Qwiic buttons (red and green), APDS-9960 proximity sensor (keys), MPR121 touch sensor, speaker, Qwiic cables, PLA prints. After user testing (Dec 18): an NFC sticker for my phone.
 
 **Revised plan for the final design (Dec 15).** The brief asks for a new concept plan when the design changes, so here is the plan for the final version, written when I rebuilt Flutter on Dec 15 (the reasons are in step 9 of section 3).
 
@@ -67,6 +67,22 @@ On Dec 16 I tested the final version on the Pi with a step-by-step test script (
 - The break reminder fired on time (with a 1-minute test timer) and the green light pulsed. Touching a pad snoozed it for ten more minutes and the pulsing stopped.
 
 The [demo video](#5-video) shows keys off, keys back, the touch pads, the break reminder and the snooze on the real device. It leaves out two things: approving and rejecting with the buttons, which is in the check-off video and was checked again on the final build by the test script above; and the real 50-minute wait, because the demo and the tests use a 1-minute timer (`FLUTTER_BREAK_MIN`) so the reminder can be filmed. Nothing else changes.
+
+### After user testing · Dec 18: a desk page and a class-notes digest
+
+Both changes come from the two participants' feedback ([User testing](#user-testing)). They are software only, so the device itself is unchanged.
+
+**Desk page (User 1: not intuitive).** The Pi now serves a page at `http://<pi>:8765/` that I can open on the Mac or my phone. It says in words what the lights say: whether a request is waiting and exactly what green will approve (for example "Bash: npm test"), whether tasks are running, how long until my break, and a legend of every light pattern. During a break reminder it also has a "10 more minutes" button. Approving and rejecting stay on the physical buttons, so the desk is still the quick way to answer; the page is where a first-time user learns what the lights mean. Lights and page come from the same state in the code (`mode()` in [flutter_pi.py](pi/flutter_pi.py)), so they can't disagree.
+
+**Class-notes digest (User 2: make it more useful).** Every night at 3:00, [mac/flutter_notes.py](mac/flutter_notes.py) reads the class notes I changed that day (one folder per course), asks Claude Code to organize them and sends the digest to the Pi. In the morning, when I put my keys down, Flutter plays a short "notes" sound after the hello. An NFC sticker on the desk opens `http://<pi>:8765/notes` on my phone: what each class covered, my notes organized, what I must remember, terms with their definitions, and what to review. I chose a sound instead of a new light pattern, because User 1 already found the lights hard to read. If Claude isn't available, the script still makes a simple digest from my headings and marked lines; if the Pi is off, the digest waits on the Mac. Setup: [pi/README.md](pi/README.md#class-notes-digest) and [mac/nfc_shortcuts.md](mac/nfc_shortcuts.md).
+
+<img src="images/desk_page.png" width="260" alt="The desk page on a phone: a request is waiting, green approves Bash: npm test, and a legend of the light patterns"> <img src="images/notes_page_sample.png" width="260" alt="The class-notes page on a phone with the sample notes: must remember, my notes organized, terms and what to review">
+
+*Left: the desk page while a request waits. Right: the notes page, laid out with the sample notes in [testing/sample_notes/](testing/sample_notes/) (test data, not a real digest).*
+
+**Tested so far (Dec 18, in simulation):** with `flutter_pi.py --sim`, a request shows on the page and the simulated green button answers it ("allow" reached the sender); the page's button snoozes a break reminder; a digest from the sample notes reaches the Pi and shows on `/notes`; the "notes" sound plays after the hello only while the newest digest is unread; when the Pi is off, the digest waits on the Mac and is sent on the next run. Not yet tested: on the real Pi and with participants (Round 2 below).
+
+**Other code improvements.** The hook no longer calls the Pi before every tool (that check only served the earlier gesture control), so a missing Pi can't slow Claude Code down. The Pi rejects oversized or malformed requests, and with `FLUTTER_TOKEN` set, the pages and the notes need the token, so other people on the same Wi-Fi can't read them.
 
 ### Earlier prototype · Dec 1 check-off
 
@@ -115,7 +131,7 @@ With the corrected start-up code the parts printed. All the printed parts before
 
 The assembled device is in the photo at the top of this page. Later I also designed a small laser-cut acrylic storage box that fits the offcuts I had (three versions in [laser/](laser/), the last one in [laser/storage_box_v3/](laser/storage_box_v3/README.md)).
 
-**9. A simpler Flutter that actually runs (Dec 15 – Dec 16).** When I assembled the printed parts, several things failed. The butterfly cradle left no room beside the servo for its cable, so the servo could not be mounted and the wings never moved. The rotary encoder for the key lock went missing. And the screen turned out to be basically unusable in the final build. Instead of reprinting and rebuilding again, I rebuilt Flutter around the parts I had working: the two buttons, the speaker, the APDS-9960 and the MPR121. Each lost feature has a simpler replacement that keeps the same idea:
+**9. A simpler Flutter that actually runs (Dec 15 – Dec 16).** When I assembled the printed parts, several things failed. The butterfly cradle left no room beside the servo for its cable, so the servo could not be mounted properly and the wings only turned in an odd, jerky way. This is the version my first two participants tried ([User testing](#user-testing)). The rotary encoder for the key lock went missing. And the screen turned out to be basically unusable in the final build. Instead of reprinting and rebuilding again, I rebuilt Flutter around the parts I had working: the two buttons, the speaker, the APDS-9960 and the MPR121. Each lost feature has a simpler replacement that keeps the same idea:
 
 - The turning key lock became a distance sensor that my keys lie on, close to my idea from Nov 11 (step 2). Putting the keys down is as clear a signal as turning them, and it needs no moving parts. The sensor has to see the keys (or their absence) for a moment before it counts, so a hand passing over it doesn't switch the device off.
 - The screen became light and sound. The buttons were already lit, so they now carry the whole state: both pulse when a task waits for me, red when one failed, green while tasks run. Each event also has its own sound.
@@ -134,29 +150,33 @@ The code of the earlier version is kept in `pi/earlier_version/`, so nothing was
 
 ### User testing
 
-I tested Flutter with other people. The question I wanted to answer was whether someone seeing it for the first time could tell what to do next. For example, a pulsing green button appears in two different situations. During a permission request, both buttons pulse and a button press answers the request. During a break reminder, only green pulses and the control that postpones the break is on a separate touch board.
+I tested Flutter with two people who had not used it before. I wanted to know whether someone seeing it for the first time could tell what the device was asking for, and what to do back.
 
-#### Round 1 · First impressions
+#### Round 1 · The first 3D-printed version (User 1 and User 2)
 
-My plan was to give each person a goal without explaining the controls. I wanted to separate noticing a signal from understanding it. Someone can notice both lights immediately and still be unsure what a button press will do.
+Both participants used the first version I designed: the printed desk base and Pi dock with the green and red buttons, and the 3D-printed butterfly that was meant to flap as the break reminder.
+
+**The butterfly.** The wings turned in an odd, jerky way instead of opening and closing smoothly. The cause was in my design, not the code: I had left room for the servo's body but not for its cable, which comes out of the side and needs space to bend. The servo could not sit properly, and the mechanism could not support a smooth movement. Instead of a gentle reminder, the movement drew attention to itself.
+
+**User 1** found the device not intuitive to use. My reading is that without a screen or labels, the meaning of each light and sound has to be learned, and nothing on the device says what a waiting request actually is.
+
+**User 2** suggested that Flutter could organize my daily class notes: when the summary is ready, the green light turns on, and before bed I can read the day's summary. This would make Flutter useful beyond approvals and breaks.
+
+#### Between rounds · What I changed
+
+1. **A simpler device.** Because the butterfly could not move reliably, I simplified Flutter so that every function works without the extra visual elements (step 9 in section 3). The moving butterfly became a fluttering sound, a pulsing green light and the touch board for snoozing. This is the version in section 2 and the demo video.
+2. **A desk page, for User 1.** A web page that says in words what the lights mean and what green will approve ([section 2](#after-user-testing--dec-18-a-desk-page-and-a-class-notes-digest)).
+3. **A nightly class-notes digest, for User 2.** Claude Code organizes my notes while I sleep; in the morning a short sound tells me it's ready and an NFC sticker opens it on my phone. I changed two things from User 2's idea: a sound instead of the green light, because green already has two meanings and User 1 found the lights hard to read; and the morning instead of bedtime, so the digest can include everything I wrote that day.
+
+#### Round 2 · Plan for the simplified version
+
+New participants will try the simplified version with the three tasks below, first without the desk page and then with it. For each task I will note what they try first, whether they need a hint, and how they explain the feedback. This round checks two questions from Round 1: is the simplified version easier to understand (User 1's feedback), and does the desk page help someone read the lights? If people press green during a break reminder, I will also add a small "Tap for 10 more minutes" label beside the touch pads. Last, I will ask each person to tap the notes sticker and tell me what they would remember from the page.
 
 | Moment | Task prompt | What to look for |
 |---|---|---|
-| A request is waiting | “You want this task to continue. What would you do?” | Where the person looks first, which control they try and whether they need a hint. Ask what they would do to refuse the request. |
-| Leaving the desk | “Take your keys with you, then come back and settle in.” | Where the keys go on return, whether the person waits for feedback and what they think the chime and greeting mean. |
-| A break reminder | “You want a little more time to finish your work.” | The first action after the sound, whether the person finds the touch board and how they know the reminder has stopped. |
-
-**Session records.** I still need to review the notes on my phone before I can report what each person tried first, where they needed a hint and how they interpreted the feedback. The table above describes the tasks I set out to observe. The hardware checks in [section 2](#2-functioning-project) establish how the device responds to each input.
-
-#### Proposed change · A label next to the touch pads
-
-The green button has two roles. When both lights pulse, pressing green approves a request. When green pulses alone, the button signals a break, but the touch board controls the snooze. My hypothesis is that someone who just used green to approve a request might press it again to postpone a break.
-
-I would put a small “Tap for 10 more minutes” label beside the touch pads. The clearest sign that the label helps would be someone reaching for the pads first and knowing how much extra time they gained.
-
-#### Round 2 · Follow-up plan
-
-I would give new participants the same three tasks with the same prompts and timer. For each round, I would compare how many people went straight to the touch board, how many needed a hint and how many could explain what the tap did. I would also check whether the label distracted anyone from the approval buttons during a request. No second-round results are available here.
+| A request is waiting | "You want this task to continue. What would you do?" | Where the person looks first, which control they try, whether they need a hint. |
+| Leaving the desk | "Take your keys with you, then come back and settle in." | Where the keys go on return and what they think the chime and greeting mean. |
+| A break reminder | "You want a little more time to finish your work." | The first action after the sound, whether they find the touch board, how they know the reminder stopped. |
 
 [Facilitator prompts and observation sheet](testing/README.md) · [Participant video status](#5-video)
 
@@ -165,9 +185,9 @@ I would give new participants the same three tasks with the same prompts and tim
 | Folder | What is in it |
 |---|---|
 | [concept.md](concept.md) | The revised concept plan (Nov 11) |
-| [pi/](pi/) | Pi program (final version). `flutter_pi.py` runs the HTTP server, the AI tasks, keys, touch, break reminder, lights and sounds; `hardware.py` drives the parts and skips whatever isn't plugged in; `parts_test.py` checks every part; `key_test.py` shows the key sensor's readings for tuning; `full_test.py` tests every feature step by step from the Mac; `start.sh` starts Flutter. `earlier_version/` has the code with the screen, camera, joystick, key lock and servo butterfly. Setup and wiring: [pi/README.md](pi/README.md). |
-| [mac/](mac/) | `flutter_hook.py` is the Claude Code hook (also plays the task sounds); `settings_snippet.json` is the hook configuration for `~/.claude/settings.json`; `flutter_mac.py` is optional: it tells the Pi how long I've used the Mac, and plays Flutter's sounds on the Mac when `FLUTTER_SPEAKER=mac`; `nfc_shortcuts.md` sets up the NFC stickers. |
-| [testing/](testing/) | User-testing materials: the facilitator prompts and observation sheet ([testing/README.md](testing/README.md)) and `request.py`, which sends one harmless practice request to Flutter without running any real command |
+| [pi/](pi/) | Pi program (final version). `flutter_pi.py` runs the HTTP server, the AI tasks, keys, touch, break reminder, lights and sounds; `hardware.py` drives the parts and skips whatever isn't plugged in; `parts_test.py` checks every part; `key_test.py` shows the key sensor's readings for tuning; `full_test.py` tests every feature step by step from the Mac; `web.py` serves the desk page and the class-notes page (added after user testing); `start.sh` starts Flutter. `earlier_version/` has the code with the screen, camera, joystick, key lock and servo butterfly. Setup and wiring: [pi/README.md](pi/README.md). |
+| [mac/](mac/) | `flutter_hook.py` is the Claude Code hook (also plays the task sounds); `settings_snippet.json` is the hook configuration for `~/.claude/settings.json`; `flutter_mac.py` is optional: it tells the Pi how long I've used the Mac, and plays Flutter's sounds on the Mac when `FLUTTER_SPEAKER=mac`; `flutter_notes.py` makes the nightly class-notes digest and sends it to the Pi, and `install_notes.sh` runs it every night with launchd (added after user testing); `nfc_shortcuts.md` sets up the NFC stickers, including the one that opens the notes. |
+| [testing/](testing/) | User-testing materials: the facilitator prompts and observation sheet ([testing/README.md](testing/README.md)) `request.py`, which sends one harmless practice request to Flutter without running any real command; and `sample_notes/`, two short notes for trying the digest |
 | [cad/](cad/), [stl/](stl/) | Python CAD scripts (they generate the STL files) and renders, for the butterfly, desk base, Pi dock, key lock and shell |
 | [print/](print/) | Sliced Bambu files (H2S and X1C) and how they were sliced: [print/README.md](print/README.md) |
 | [laser/](laser/) | Laser-cut files: the acrylic butterfly, the stacked acrylic shell, with assembly steps in [laser/shell_v1/README.md](laser/shell_v1/README.md) (red = cut, blue = engrave), and the acrylic storage box (`storage_box_v1`–`v3`) |
@@ -176,7 +196,7 @@ Wiring (final version): everything is on one Qwiic / I2C chain from the Pi. Red 
 
 Before enabling the hooks, replace the example path in [settings_snippet.json](mac/settings_snippet.json) with the absolute path to your own copy of [flutter_hook.py](mac/flutter_hook.py).
 
-To run it: copy `pi/` to `~/flutter` on the Pi and run `bash ~/flutter/start.sh`. On the Mac, put the Pi's address (for example `http://192.168.1.123:8765`) in `~/.flutter_pi`, add the hooks from `mac/settings_snippet.json` to `~/.claude/settings.json`, then use Claude Code as usual. The sounds play from the USB speaker on the Pi; `python3 mac/flutter_mac.py` is optional (it tells the Pi how long I've used the Mac, and plays the sounds on the Mac with `FLUTTER_SPEAKER=mac`). `python flutter_pi.py --sim` runs the whole system on a laptop with typed commands instead of hardware.
+To run it: copy `pi/` to `~/flutter` on the Pi and run `bash ~/flutter/start.sh`. On the Mac, put the Pi's address (for example `http://192.168.1.123:8765`) in `~/.flutter_pi`, add the hooks from `mac/settings_snippet.json` to `~/.claude/settings.json`, then use Claude Code as usual. The sounds play from the USB speaker on the Pi; `python3 mac/flutter_mac.py` is optional (it tells the Pi how long I've used the Mac, and plays the sounds on the Mac with `FLUTTER_SPEAKER=mac`). `python flutter_pi.py --sim` runs the whole system on a laptop with typed commands instead of hardware. The desk page is at `http://<pi>:8765/`; for the class-notes digest, follow [pi/README.md](pi/README.md#class-notes-digest).
 
 ## 5. Video
 
@@ -194,7 +214,7 @@ Uncut recording: [https://youtu.be/qIOlUqp56RM](https://youtu.be/qIOlUqp56RM)
 
 Functional check-off video: [https://youtube.com/shorts/NTUBmtU2kDk](https://youtube.com/shorts/NTUBmtU2kDk)
 
-**Participant testing.** I operated Flutter in all three videos above. No participant footage is linked here. The [user testing section](#user-testing) describes the tasks and the proposed follow-up.
+**Participant testing.** I operated Flutter in all three videos above. The participant video will be linked here. The [user testing section](#user-testing) describes both participants' feedback, what I changed and the next round.
 
 ## 6. Reflections on process
 

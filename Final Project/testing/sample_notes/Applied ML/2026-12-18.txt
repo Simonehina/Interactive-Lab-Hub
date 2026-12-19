@@ -1,0 +1,4 @@
+# Bias-variance tradeoff
+Bias: error from wrong assumptions in the model. Variance: error from sensitivity to the training set.
+Remember: more model complexity -> lower bias, higher variance.
+Why does regularization reduce variance?

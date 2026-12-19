@@ -77,17 +77,6 @@
         ]
       }
     ],
-    "PreToolUse": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 \"/Users/echoxu/Desktop/Learning/Cornell Tech/2026 fall/IDD/FinalProject/mac/flutter_hook.py\"",
-            "timeout": 3
-          }
-        ]
-      }
-    ],
     "PermissionRequest": [
       {
         "hooks": [

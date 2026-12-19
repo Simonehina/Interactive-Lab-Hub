@@ -12,6 +12,9 @@ Flutter keeps an eye on my Claude Code tasks and on whether I'm at my desk:
   touch (any pad)        each pad plays its own piano note; all pads do the same thing:
                          during a break reminder, ten more minutes
   speaker                all sounds; FLUTTER_SPEAKER says whether they play on the Mac or the Pi
+  web page  /            the same state in words, with what each light means (after user testing)
+  web page  /notes       last night's class-notes digest from mac/flutter_notes.py; an NFC sticker
+                         opens it on my phone. New notes: a short sound after the hello in the morning
 
 Run on the Pi (Lab 2 environment):  bash ~/flutter/start.sh
 Test on a laptop without hardware:   python3 flutter_pi.py --sim
@@ -23,6 +26,8 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
+
+import web
 
 TOKEN = os.environ.get("FLUTTER_TOKEN", "")
 BREAK_MIN = float(os.environ.get("FLUTTER_BREAK_MIN", 50))     # minutes of work before the reminder
@@ -141,6 +146,8 @@ class Board:
             self.goodbye_until = 0.0
             self.restart_work()
             self.sound("hello")
+            if web.notes_state()["unread"]:          # last night's class notes are waiting
+                threading.Timer(1.2, self.sound, args=("notes",)).start()
             log("keys on: welcome back, work timer restarted")
         elif change == "off" and self.here:
             self.here = False
@@ -157,13 +164,18 @@ class Board:
         if not self.here:
             return
         self.sound(f"piano_{pad}")
-        if self.reminding:
-            self.snooze_until = time.time() + SNOOZE_MIN * 60
-            self.reminding = False
-            threading.Timer(0.6, self.sound, args=("snooze",)).start()   # after the piano note
-            log(f"touch pad {pad}: {SNOOZE_MIN:g} more minutes")
-        else:
+        if not self.snooze(f"touch pad {pad}", delay=0.6):                 # snooze sound after the note
             log(f"touch pad {pad}: working for {self.worked_seconds() / 60:.0f} min, no reminder yet")
+
+    def snooze(self, source, delay=0.0):
+        """During a break reminder: ten more minutes. From a touch pad or the web page."""
+        if not (self.here and self.reminding):
+            return False
+        self.snooze_until = time.time() + SNOOZE_MIN * 60
+        self.reminding = False
+        threading.Timer(delay, self.sound, args=("snooze",)).start()
+        log(f"{source}: {SNOOZE_MIN:g} more minutes")
+        return True
 
     # ---------------------------------------------------------- break reminder
     def restart_work(self):
@@ -194,34 +206,45 @@ class Board:
             self.sound("flutter")
         self.show_lights()
 
-    def show_lights(self):
+    def mode(self):
+        """What Flutter is showing now; the lights and the web page both follow it."""
         with self.lock:
             states = {t["state"] for t in self.tasks.values()}
             if time.time() < self.goodbye_until:
-                green, red = "on", "on"
-            elif not self.here:
-                green, red = "off", "off"
-            elif self.pending:
-                green, red = "pulse", "pulse"
-            elif ERROR in states:
-                green, red = "off", "on"
-            elif self.reminding:
-                green, red = "pulse", "off"
-            elif RUNNING in states:
-                green, red = "on", "off"
-            else:
-                green, red = "off", "off"
-        self.hw.lights(green, red)
+                return "goodbye"
+            if not self.here:
+                return "away"
+            if self.pending:
+                return "waiting"
+            if ERROR in states:
+                return "error"
+            if self.reminding:
+                return "break"
+            return "running" if RUNNING in states else "idle"
+
+    LIGHTS = {"goodbye": ("on", "on"), "away": ("off", "off"), "waiting": ("pulse", "pulse"),
+              "error": ("off", "on"), "break": ("pulse", "off"), "running": ("on", "off"),
+              "idle": ("off", "off")}
+
+    def show_lights(self):
+        self.hw.lights(*self.LIGHTS[self.mode()])
 
     # ---------------------------------------------------------- summaries
     def status(self):
         with self.lock:
             tasks = [dict(session=s, **t) for s, t in self.tasks.items()]
+            pending = [{"label": r["label"], "detail": r["detail"]} for r in self.pending]   # oldest first
         counts = {s: sum(t["state"] == s for t in tasks) for s in (RUNNING, WAITING, ERROR)}
-        return {"here": self.here, "tasks": tasks, "counts": counts,
-                "worked_minutes": round(self.worked_seconds() / 60, 1), "reminding": self.reminding,
+        mode = self.mode()
+        green, red = self.LIGHTS[mode]
+        worked = self.worked_seconds() / 60
+        return {"here": self.here, "mode": mode, "lights": {"green": green, "red": red},
+                "tasks": tasks, "pending": pending, "counts": counts,
+                "worked_minutes": round(worked, 1), "break_in_min": max(0, round(BREAK_MIN - worked, 1)),
+                "reminding": self.reminding,
                 "snoozed_for_min": max(0, round((self.snooze_until - time.time()) / 60, 1)),
-                "focus_left_min": max(0, round((self.focus_until - time.time()) / 60, 1))}
+                "focus_left_min": max(0, round((self.focus_until - time.time()) / 60, 1)),
+                "notes": web.notes_state()}
 
     def summary(self):
         c = self.status()["counts"]
@@ -268,10 +291,12 @@ def make_handler(board):
         def log_message(self, *args):
             pass
 
-        def _reply(self, code, data, text=False):
-            body = (data if text else json.dumps(data)).encode()
+        def _reply(self, code, data, text=False, page=False):
+            body = (data if text or page else json.dumps(data, ensure_ascii=False)).encode()
             self.send_response(code)
-            self.send_header("Content-Type", "text/plain; charset=utf-8" if text else "application/json")
+            self.send_header("Content-Type", "text/html; charset=utf-8" if page else
+                             "text/plain; charset=utf-8" if text else "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -287,14 +312,29 @@ def make_handler(board):
             query = parse_qs(url.query)
             if not self._authorized(query):
                 return
-            if url.path == "/status":
+            token = query.get("token", [""])[0]
+            if url.path == "/":                               # the desk page, for people (User 1)
+                self._reply(200, web.desk_page(token), page=True)
+            elif url.path == "/notes":                        # last night's class notes (User 2)
+                digest = web.load_digest(query.get("date", [None])[0])
+                if digest:
+                    web.mark_read(digest["date"])
+                self._reply(200, web.notes_page(digest, token), page=True)
+            elif url.path == "/notes.json":
+                self._reply(200, {"dates": web.note_dates(),
+                                  "digest": web.load_digest(query.get("date", [None])[0])})
+            elif url.path == "/status":
                 self._reply(200, board.status())
             elif url.path == "/command":                      # the Mac helper picks up sounds here
                 self._reply(200, board.next_sound(float(query.get("wait", ["20"])[0])))
             elif url.path == "/shortcut/status":
                 self._reply(200, board.summary(), text=True)
             elif url.path == "/shortcut/focus":
-                minutes = float(query.get("minutes", ["25"])[0])
+                try:
+                    minutes = float(query.get("minutes", ["25"])[0])
+                except ValueError:
+                    self._reply(400, "minutes must be a number", text=True)
+                    return
                 board.focus_until = time.time() + minutes * 60
                 log(f"focus for {minutes:g} min: no break reminder")
                 self._reply(200, "Focus started.", text=True)
@@ -305,10 +345,17 @@ def make_handler(board):
             url = urlparse(self.path)
             if not self._authorized(parse_qs(url.query)):
                 return
+            length = int(self.headers.get("Content-Length", 0) or 0)
+            if length > 2_000_000:
+                self._reply(413, {"error": "too large"})
+                return
             try:
-                data = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+                data = json.loads(self.rfile.read(length) or b"{}")
             except ValueError:
                 self._reply(400, {"error": "bad json"})
+                return
+            if not isinstance(data, dict):
+                self._reply(400, {"error": "expected a JSON object"})
                 return
             session = data.get("session", "unknown")
             label = data.get("label", session[:8])
@@ -325,6 +372,16 @@ def make_handler(board):
             elif url.path == "/usage":
                 board.usage(data.get("active_minutes", 0))
                 self._reply(200, {"ok": True})
+            elif url.path == "/notes":                         # the nightly digest from the Mac
+                try:
+                    digest = web.save_digest(data)
+                except ValueError as e:
+                    self._reply(400, {"error": str(e)})
+                    return
+                log(f"class notes for {digest['date']}: {len(digest['courses'])} course(s)")
+                self._reply(200, {"ok": True, "date": digest["date"]})
+            elif url.path == "/snooze":                        # the button on the web page
+                self._reply(200, {"snoozed": board.snooze("web page")})
             else:
                 self._reply(404, {"error": "not found"})
 
@@ -348,7 +405,8 @@ def main():
     threading.Thread(target=tick_loop, args=(board,), daemon=True).start()
     server = ThreadingHTTPServer(("0.0.0.0", args.port), make_handler(board))
     log(f"Flutter listening on port {args.port}, sounds on: {SPEAKER}, break after {BREAK_MIN:g} min"
-        + (" (token required)" if TOKEN else ""))
+        + (" (token required)" if TOKEN else " (no token: anyone on this Wi-Fi can open the pages)"))
+    log(f"desk page: http://<this Pi>:{args.port}/   class notes: http://<this Pi>:{args.port}/notes")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
